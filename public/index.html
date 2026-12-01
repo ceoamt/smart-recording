@@ -1819,8 +1819,8 @@
           var areaW = playerArea.offsetWidth  || 1000;
           var areaH = (playerWrap.offsetHeight || 600) - 80; // lascia spazio ai controlli
           var maxW  = areaW - 48;
-          // Fit dentro l'area visibile; non ingrandire oltre 1× (mobile non si espande)
-          var scale  = Math.min(maxW / vpW, areaH / vpH, 1);
+          // Fit dentro l'area visibile; scala anche in su per viewport piccoli (mobile)
+          var scale  = Math.min(maxW / vpW, areaH / vpH);
           var frameW = Math.round(vpW * scale);  // ≈ maxW
           var frameH = Math.round(vpH * scale);
 
