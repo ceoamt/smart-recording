@@ -1818,12 +1818,16 @@
           var vp   = currentSession.viewport || {};
           var vpW  = (metaEv && metaEv.data && metaEv.data.width)  || vp.width  || 1280;
           var vpH  = (metaEv && metaEv.data && metaEv.data.height) || vp.height || 800;
+          // In-app browser (es. Facebook iOS) possono registrare viewport mobile alti ~100px:
+          // mostriamo il DOM completo con un'altezza da telefono standard.
+          var forceVpH = vpW < 600 && vpH < vpW;
+          if (forceVpH) vpH = Math.round(vpW * 2.16);
           var playerArea = document.getElementById('player-area');
           var playerWrap = document.getElementById('player-wrap');
           var areaW = playerArea.offsetWidth  || 1000;
           var areaH = (playerWrap.offsetHeight || 600) - 80; // lascia spazio ai controlli
           var maxW  = areaW - 48;
-          // Fit dentro l'area visibile; non ingrandire oltre 1× (mobile non si espande)
+          // Fit dentro l'area visibile; non ingrandire oltre 1×
           var scale  = Math.min(maxW / vpW, areaH / vpH, 1);
           var frameW = Math.round(vpW * scale);  // ≈ maxW
           var frameH = Math.round(vpH * scale);
@@ -1927,6 +1931,8 @@
             var wrapper = innerEl.querySelector('.replayer-wrapper');
             var ifrEl   = wrapper && wrapper.querySelector('iframe');
             if (ifrEl) ifrEl.style.display = 'inherit';
+            // rrweb imposta solo gli attributi width/height: lo style inline li sovrascrive
+            if (ifrEl && forceVpH) ifrEl.style.height = vpH + 'px';
           })();
 
           var meta = player.getMetaData();
