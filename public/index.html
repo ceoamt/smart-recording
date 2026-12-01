@@ -1811,16 +1811,20 @@
         // Aspetta reflow per leggere offsetWidth corretto
         setTimeout(function () {
           try {
+          // Usa le dimensioni dall'evento Meta di rrweb (tipo 4) — sono quelle che
+          // rrweb usa per l'iframe. Il viewport della sessione (window.innerHeight)
+          // può differire su iOS perché risente del browser chrome visibile.
+          var metaEv = events.find(function(e) { return e.type === 4; });
           var vp   = currentSession.viewport || {};
-          var vpW  = vp.width  || 1280;
-          var vpH  = vp.height || 800;
+          var vpW  = (metaEv && metaEv.data && metaEv.data.width)  || vp.width  || 1280;
+          var vpH  = (metaEv && metaEv.data && metaEv.data.height) || vp.height || 800;
           var playerArea = document.getElementById('player-area');
           var playerWrap = document.getElementById('player-wrap');
           var areaW = playerArea.offsetWidth  || 1000;
           var areaH = (playerWrap.offsetHeight || 600) - 80; // lascia spazio ai controlli
           var maxW  = areaW - 48;
-          // Fit dentro l'area visibile; scala anche in su per viewport piccoli (mobile)
-          var scale  = Math.min(maxW / vpW, areaH / vpH);
+          // Fit dentro l'area visibile; non ingrandire oltre 1× (mobile non si espande)
+          var scale  = Math.min(maxW / vpW, areaH / vpH, 1);
           var frameW = Math.round(vpW * scale);  // ≈ maxW
           var frameH = Math.round(vpH * scale);
 
