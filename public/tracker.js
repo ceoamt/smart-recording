@@ -8,6 +8,11 @@
  *
  * API pubblica:
  *   SmartRecording.track('event_name', { ...payload })  // evento custom
+ *
+ * Eventi di business automatici (nessun codice sul sito):
+ *   - dataLayer GA4/GTM: add_to_cart, begin_checkout, add_payment_info, purchase, search, sign_up…
+ *   - aggiunta al carrello via fetch/XHR o form (Shopify, WooCommerce, Magento, PrestaShop)
+ *   - invio form: ricerca (con testo cercato), newsletter, assistenza, contatti, generico
  *   SmartRecording.stop()
  *   SmartRecording.getSessionId()
  */
@@ -78,8 +83,30 @@ try { (function () {
     return SESSION_START_TS ? Date.now() - SESSION_START_TS : 0;
   }
 
+  var metaDirty = true;
   function addMarker(type, payload) {
+    if (markers.length >= 1000) return;
     markers.push(Object.assign({ type: type, t: relTime() }, payload || {}));
+    metaDirty = true;
+  }
+
+  // Evento di business: nome normalizzato, proprietà solo primitive e brevi, niente doppioni ravvicinati
+  var lastBiz = {};
+  function trackBusiness(name, props) {
+    name = String(name || '').toLowerCase().replace(/[^a-z0-9_]+/g, '_').slice(0, 40);
+    if (!name) return;
+    var now = Date.now();
+    if (lastBiz[name] && now - lastBiz[name] < 1500) return;
+    lastBiz[name] = now;
+    var clean = {};
+    if (props && typeof props === 'object') {
+      Object.keys(props).slice(0, 8).forEach(function (k) {
+        var v = props[k];
+        if (typeof v === 'string') clean[k] = v.slice(0, 100);
+        else if (typeof v === 'number' || typeof v === 'boolean') clean[k] = v;
+      });
+    }
+    addMarker('custom_' + name, clean);
   }
 
   // ── Pagina corrente ──────────────────────────────────────────────────────────
@@ -101,6 +128,7 @@ try { (function () {
     });
     if (nearby.length >= 3) {
       rageClicks++;
+      metaDirty = true;
       addMarker('rage_click', { x: Math.round(e.clientX), y: Math.round(e.clientY) });
     }
   }
@@ -117,12 +145,14 @@ try { (function () {
     var recentPaths = pageList.slice(-5).map(function (p) { return p.path; });
     if (recentPaths.indexOf(newPath) !== -1 && (now - lastNavTime) < 30000) {
       uturns++;
+      metaDirty = true;
       addMarker('uturn', { from: prev, to: newPath });
     }
 
     pageList.push({ path: newPath, time: now });
     addMarker('page_change', { path: newPath });
     lastNavTime = now;
+    checkSearchUrl();
   }
 
   function wrapHistory(method) {
@@ -143,6 +173,7 @@ try { (function () {
   console.error = function () {
     _origError.apply(console, arguments);
     consoleErrors++;
+    metaDirty = true;
     try {
       var parts = Array.prototype.slice.call(arguments).map(function(a) {
         if (a instanceof Error)    return a.message + (a.stack ? ' (' + a.stack.split('\n')[1].trim() + ')' : '');
@@ -160,6 +191,7 @@ try { (function () {
   };
   window.addEventListener('error', function (e) {
     consoleErrors++;
+    metaDirty = true;
     try {
       var file = e.filename ? e.filename.replace(/^.*\//, '') : '';  // solo nome file
       var loc  = file ? file + (e.lineno ? ':' + e.lineno : '') : '';
@@ -172,6 +204,7 @@ try { (function () {
   });
   window.addEventListener('unhandledrejection', function (e) {
     consoleErrors++;
+    metaDirty = true;
     try {
       var reason = '';
       if (e.reason instanceof Error) reason = e.reason.message;
@@ -194,14 +227,38 @@ try { (function () {
 
   // ── Flush rrweb events ──────────────────────────────────────────────────────
   // Non invia nulla finché sessionReady=false (evita 404 su sessioni non ancora confermate)
+  function metricsPayload() {
+    return {
+      rageClicks:    rageClicks,
+      consoleErrors: consoleErrors,
+      uturns:        uturns,
+      pagesVisited:  pageList.length,
+      pageList:      pageList.slice(0, 50),
+      markers:       markers,
+      siteLang:      siteLang(),
+    };
+  }
+
+  function siteLang() {
+    return (document.documentElement.getAttribute('lang') || '').slice(0, 20);
+  }
+
+  // Le metriche viaggiano con gli eventi: se /end non arriva (tab chiuso da mobile)
+  // il server ha comunque durata, pagine e marker aggiornati.
   function flush(keepalive) {
-    if (!sessionReady || events.length === 0) return;
+    pollDataLayer();
+    if (!sessionReady || (events.length === 0 && !metaDirty)) return;
     var batch = events.splice(0);
+    var body  = { events: batch };
+    if (metaDirty) { body.meta = metricsPayload(); metaDirty = false; }
+    var json  = JSON.stringify(body);
+    // keepalive ha un limite di 64KB: oltre, invio normale
+    if (keepalive && json.length > 60000) keepalive = false;
     try {
       fetch(SERVER_URL + '/api/sessions/' + SESSION_ID + '/events', {
         method:    'POST',
         headers:   { 'Content-Type': 'application/json' },
-        body:      JSON.stringify({ events: batch }),
+        body:      json,
         keepalive: !!keepalive,
       }).catch(function () {});
     } catch (e) {}
@@ -250,6 +307,7 @@ try { (function () {
         timezone:       Intl ? Intl.DateTimeFormat().resolvedOptions().timeZone : '',
         connectionType: conn ? (conn.effectiveType || conn.type || '') : '',
         pixelRatio:     window.devicePixelRatio || 1,
+        siteLang:       siteLang(),
       }),
     }).then(function (r) { return r.json(); })
       .then(function (data) {
@@ -262,8 +320,11 @@ try { (function () {
           sessionStorage.removeItem(_MET_KEY);
           return;
         }
-        // Sessione creata o aggiornata → ora è sicuro inviare eventi
-        console.warn('[SmartRecording] session started OK:', SESSION_ID);
+        // Il server può assegnare un nuovo ID (sessione precedente chiusa da tempo)
+        if (data.sessionId && data.sessionId !== SESSION_ID) {
+          SESSION_ID = data.sessionId;
+          sessionStorage.setItem(_SID_KEY, SESSION_ID);
+        }
         sessionReady   = true;
         sessionStarted = true;
         scheduleFlush();
@@ -303,7 +364,7 @@ try { (function () {
   document.addEventListener('touchstart', resetIdle, { passive: true });
   setInterval(function () {
     if (sessionStarted && Date.now() - lastActivityTs > IDLE_TIMEOUT) {
-      onUnload();
+      onUnload(false);
     }
   }, 60000); // controlla ogni minuto
 
@@ -342,42 +403,171 @@ try { (function () {
     } catch (e) {}
   }
 
-  // ── Unload: salva metriche + flush + chiude sessione ────────────────────────
-  function onUnload() {
+  // ── Chiusura pagina: salva metriche + flush + /end ───────────────────────────
+  // /end segnala solo la chiusura della pagina: se nello stesso tab si apre un'altra
+  // pagina del sito, il server continua la stessa sessione.
+  function onUnload(keepRecording) {
     if (!sessionStarted) return;
-    sessionStarted = false;
-
-    // Persiste metriche per la prossima pagina (stessa tab)
     saveMetrics();
-
+    metaDirty = true;
     flush(true);
     post('/api/sessions/' + SESSION_ID + '/end', {
-      rageClicks:    rageClicks,
-      consoleErrors: consoleErrors,
-      uturns:        uturns,
-      pagesVisited:  pageList.length,
-      pageList:      pageList.slice(0, 50),
-      markers:       markers,
+      rageClicks: rageClicks, consoleErrors: consoleErrors, uturns: uturns, pagesVisited: pageList.length,
     }, true);
+    if (keepRecording) return;
+    sessionStarted = false;
     if (typeof stopFn === 'function') stopFn();
   }
 
-  window.addEventListener('beforeunload', onUnload);
+  // pagehide.persisted = pagina messa in back/forward cache: può tornare attiva
+  window.addEventListener('pagehide', function (e) { onUnload(e && e.persisted); });
+  // Cambio scheda o app: si invia tutto ma si continua a registrare
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden') onUnload();
+    if (document.visibilityState === 'hidden' && sessionStarted) {
+      saveMetrics();
+      metaDirty = true;
+      flush(true);
+    }
   });
 
   // ── API pubblica ────────────────────────────────────────────────────────────
   window.SmartRecording = {
     stop:         function () { if (typeof stopFn === 'function') { stopFn(); stopFn = null; } flush(false); },
     getSessionId: function () { return SESSION_ID; },
-    track:        function (eventName, payload) {
-      addMarker('custom_' + eventName, payload || {});
-    },
+    track:        function (eventName, payload) { trackBusiness(eventName, payload); },
   };
+
+  // ── Eventi di business ───────────────────────────────────────────────────────
+  var DL_EVENTS = {
+    add_to_cart: 1, remove_from_cart: 1, view_cart: 1, begin_checkout: 1, add_shipping_info: 1,
+    add_payment_info: 1, purchase: 1, refund: 1, search: 1, view_search_results: 1, sign_up: 1,
+    generate_lead: 1, login: 1, newsletter_signup: 1, subscribe: 1, contact: 1, support_ticket: 1,
+  };
+  (cfg.trackEvents || []).forEach(function (n) { DL_EVENTS[String(n).toLowerCase()] = 1; });
+
+  function bizProps(p) {
+    p = p || {};
+    var eco = p.ecommerce || p;
+    var out = {};
+    if (eco.value !== undefined)          out.value          = Number(eco.value) || 0;
+    if (eco.currency)                     out.currency       = String(eco.currency);
+    if (eco.transaction_id)               out.transaction_id = String(eco.transaction_id);
+    if (p.search_term || eco.search_term) out.term           = String(p.search_term || eco.search_term);
+    if (Array.isArray(eco.items))         out.items          = eco.items.length;
+    if (Array.isArray(eco.items) && eco.items[0] && eco.items[0].item_name) out.item = String(eco.items[0].item_name);
+    return out;
+  }
+
+  function handleDataLayerEntry(entry) {
+    if (!entry || typeof entry !== 'object') return;
+    // gtag('event', name, params) → dataLayer.push(arguments)
+    if (entry[0] === 'event' && typeof entry[1] === 'string') {
+      if (DL_EVENTS[entry[1]]) trackBusiness(entry[1], bizProps(entry[2]));
+      return;
+    }
+    if (typeof entry.event === 'string' && DL_EVENTS[entry.event]) trackBusiness(entry.event, bizProps(entry));
+  }
+
+  // Lettura a polling: funziona anche quando GTM sostituisce dataLayer.push
+  var dlRef = null, dlIndex = 0;
+  function pollDataLayer() {
+    var dl = window.dataLayer;
+    if (!dl || !dl.length) return;
+    if (dl !== dlRef) { dlRef = dl; dlIndex = 0; }
+    for (; dlIndex < dl.length; dlIndex++) {
+      try { handleDataLayerEntry(dl[dlIndex]); } catch (e) {}
+    }
+  }
+
+  var CART_ADD_RE = /\/cart\/add|checkout\/cart\/add|controller=cart[^#]*add=1|[?&]add-to-cart=|wc-ajax=add_to_cart|\/cart\/items/i;
+  function checkCartRequest(url, method) {
+    if (String(method || 'GET').toUpperCase() !== 'POST') return;
+    if (CART_ADD_RE.test(String(url || ''))) trackBusiness('add_to_cart', { via: 'request' });
+  }
+  function installBusinessHooks() {
+  setInterval(pollDataLayer, 1000);
+  if (window.fetch) {
+    var _fetch = window.fetch;
+    window.fetch = function (input, init) {
+      try {
+        var u = typeof input === 'string' ? input : (input && input.url);
+        var m = (init && init.method) || (input && input.method);
+        if (u && u.indexOf(SERVER_URL) !== 0) checkCartRequest(u, m);
+      } catch (e) {}
+      return _fetch.apply(window, arguments);
+    };
+  }
+  if (window.XMLHttpRequest) {
+    var _open = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (m, u) {
+      try { checkCartRequest(u, m); } catch (e) {}
+      return _open.apply(this, arguments);
+    };
+  }
+  installFormHooks();
+  }
+
+  var SEARCH_PARAMS = ['q', 'query', 'search', 'search_query', 'keyword', 'keywords'];
+  var lastSearchTerm = '';
+  function recordSearch(term) {
+    term = String(term || '').trim().slice(0, 100);
+    if (!term || term === lastSearchTerm) return;
+    lastSearchTerm = term;
+    trackBusiness('search', cfg.captureSearchTerm === false ? {} : { term: term });
+  }
+  function checkSearchUrl() {
+    try {
+      var params = new URLSearchParams(window.location.search);
+      for (var i = 0; i < SEARCH_PARAMS.length; i++) {
+        if (params.get(SEARCH_PARAMS[i])) { recordSearch(params.get(SEARCH_PARAMS[i])); return; }
+      }
+      if (/search|cerca|ricerca/i.test(window.location.pathname) && params.get('s')) recordSearch(params.get('s'));
+    } catch (e) {}
+  }
+
+  function formKind(form) {
+    var sig = [form.id, form.className, form.getAttribute('action'), form.getAttribute('name'), form.getAttribute('role')]
+      .join(' ').toLowerCase();
+    var searchInput = form.querySelector('input[type="search"], input[name="q"], input[name="s"], input[name="search"], input[name="query"], input[name="search_query"]');
+    if (searchInput || /search|ricerca|cerca/.test(sig)) return { kind: 'search', input: searchInput };
+    if (CART_ADD_RE.test(sig)) return { kind: 'add_to_cart' };
+    if (/ticket|support|assistenza|helpdesk|zendesk|freshdesk|reclam/.test(sig)) return { kind: 'support_ticket' };
+    var email = form.querySelector('input[type="email"], input[name*="email" i]');
+    var fields = form.querySelectorAll('input:not([type="hidden"]):not([type="submit"]):not([type="checkbox"]), textarea, select').length;
+    if (email && !form.querySelector('input[type="password"]') &&
+        (/newsletter|subscribe|iscriv|klaviyo|mailchimp|brevo|signup/.test(sig) || fields <= 2)) return { kind: 'newsletter_signup' };
+    if (/contact|contatt/.test(sig)) return { kind: 'contact' };
+    return { kind: 'form_submit' };
+  }
+
+  function installFormHooks() {
+  document.addEventListener('submit', function (e) {
+    try {
+      var form = e.target;
+      if (!form || form.tagName !== 'FORM') return;
+      var k = formKind(form);
+      if (k.kind === 'search') { recordSearch(k.input && k.input.value); return; }
+      if (k.kind === 'form_submit') {
+        var action = form.getAttribute('action') || '';
+        addMarker('form_submit', { form: (form.id || form.getAttribute('name') || '').slice(0, 40), action: action.split('?')[0].slice(0, 80) });
+        return;
+      }
+      trackBusiness(k.kind, { via: 'form' });
+    } catch (ex) {}
+  }, true);
+
+  document.addEventListener('click', function (e) {
+    try {
+      var el = e.target && e.target.closest && e.target.closest('[name="checkout"], a[href*="/checkout"], button[href*="/checkout"]');
+      if (el) trackBusiness('begin_checkout', { via: 'click' });
+    } catch (ex) {}
+  }, true);
+  }
 
   // ── Init ─────────────────────────────────────────────────────────────────────
   if (!shouldRecord()) return;
+  try { installBusinessHooks(); } catch (e) {}
+  checkSearchUrl();
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { loadRrweb(startRecording); });

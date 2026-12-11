@@ -114,7 +114,7 @@ function initStorage() {
   if (!fs.existsSync(SESSIONS_FILE)) fs.writeFileSync(SESSIONS_FILE, '[]', 'utf8');
   if (!fs.existsSync(CLIENTS_FILE))  fs.writeFileSync(CLIENTS_FILE,  '[]', 'utf8');
   seedInitialClients();
-  cleanupStaleSessions();
+  finalizeSessions();
 }
 
 // Legge INITIAL_CLIENTS da env e aggiunge i client mancanti (sopravvive ai deploy)
@@ -138,27 +138,119 @@ function seedInitialClients() {
   if (changed) writeClients(clients);
 }
 
-// Completa sessioni rimaste in stato 'recording' da più di 30 min (browser chiuso senza /end)
-function cleanupStaleSessions() {
-  const cutoff = Date.now() - 30 * 60 * 1000; // 30 min fa
-  const sessions = readSessions();
-  const stale = sessions.filter(s => s.status === 'recording' && s.startTime < cutoff);
-  if (stale.length === 0) return;
-  stale.forEach(s => { s.status = 'completed'; s.endTime = s.endTime || (s.startTime + 60000); });
-  writeSessions(sessions);
-  console.log(`[cleanup] Completate ${stale.length} sessioni stale (recording > 30 min)`);
+// ─── Ciclo di vita sessione ──────────────────────────────────────────────────
+// /end segnala solo che una pagina si è chiusa: la sessione resta aperta per
+// END_GRACE_MS così la pagina successiva (stesso tab) continua la stessa sessione.
+const END_GRACE_MS    = 2 * 60 * 1000;
+const STALE_MS        = 30 * 60 * 1000;
+const MIN_DURATION_MS = 60 * 1000;
+const MAX_DURATION_MS = 90 * 60 * 1000;
+const REOPEN_MS       = 30 * 60 * 1000;
+
+function lastActivity(s) {
+  return Math.max(s.lastEventAt || 0, s.endedAt || 0, s.startTime || 0);
 }
 
-// ─── Helpers I/O ────────────────────────────────────────────────────────────
+function effectiveDuration(s) {
+  if (s.duration) return s.duration;
+  if (s.lastEventAt && s.lastEventAt > s.startTime) return Math.min(s.lastEventAt - s.startTime, MAX_DURATION_MS);
+  return null;
+}
+
+function applyAutoTags(s) {
+  const autoTags = new Set(s.tags || []);
+  if (s.rageClicks    > 0) autoTags.add('😡 Frustration');
+  if (s.consoleErrors > 0) autoTags.add('🐞 Bug');
+  if (s.uturns        > 0) autoTags.add('😕 Confusion');
+  s.tags = Array.from(autoTags);
+}
+
+function applyMetrics(s, m) {
+  if (!m) return;
+  if (m.rageClicks    !== undefined) s.rageClicks    = m.rageClicks;
+  if (m.consoleErrors !== undefined) s.consoleErrors = m.consoleErrors;
+  if (m.uturns        !== undefined) s.uturns        = m.uturns;
+  if (m.pagesVisited  !== undefined) s.pagesVisited  = m.pagesVisited;
+  if (Array.isArray(m.pageList))     s.pageList      = m.pageList.slice(0, 50);
+  if (Array.isArray(m.markers))      s.markers       = m.markers.slice(0, 1000);
+  if (m.siteLang && !s.siteLang)     s.siteLang      = String(m.siteLang).slice(0, 20);
+}
+
+function finalizeSession(s) {
+  const last = lastActivity(s);
+  s.status   = 'completed';
+  s.endTime  = last;
+  // Senza attività registrata dopo l'avvio (sessioni create dal vecchio tracker) la durata
+  // resta vuota: la recupera backfillDurations() dal file eventi.
+  s.duration = last > s.startTime ? Math.min(last - s.startTime, MAX_DURATION_MS) : null;
+  const rel = computeRelevance(s);
+  s.relevanceScore = rel.relevanceScore;
+  s.relevance      = rel.relevance;
+  applyAutoTags(s);
+}
+
+// Chiude le sessioni inattive. Le sessioni sotto 1 minuto vengono scartate solo se
+// il tracker ha inviato /end (stessa regola di prima: bot e uscite immediate).
+function finalizeSessions() {
+  const now = Date.now();
+  const sessions = readSessions();
+  let finalized = 0, discarded = 0;
+  const keep = sessions.filter(s => {
+    if (s.status !== 'recording') return true;
+    const closedByTracker = s.endedAt && s.endedAt >= (s.lastEventAt || 0) - 5000;
+    if (now - lastActivity(s) < (closedByTracker ? END_GRACE_MS : STALE_MS)) return true;
+    finalizeSession(s);
+    if (s.endedAt && s.duration !== null && s.duration < MIN_DURATION_MS) {
+      deleteEventFile(s.id);
+      discarded++;
+      return false;
+    }
+    finalized++;
+    return true;
+  });
+  if (!finalized && !discarded) return;
+  writeSessions(keep);
+  console.log(`[finalize] chiuse ${finalized} sessioni, scartate ${discarded} sotto 1 minuto`);
+}
+
+// ─── Storage sessioni: in memoria, salvato su disco con debounce e scrittura atomica ─
+let _sessions  = null;
+let _saveTimer = null;
+
 function readSessions() {
-  try { return JSON.parse(fs.readFileSync(SESSIONS_FILE, 'utf8')); }
-  catch { return []; }
+  if (_sessions) return _sessions;
+  try {
+    _sessions = JSON.parse(fs.readFileSync(SESSIONS_FILE, 'utf8'));
+    if (!Array.isArray(_sessions)) throw new Error('sessions.json non è un array');
+  } catch (e) {
+    if (fs.existsSync(SESSIONS_FILE)) {
+      const backup = SESSIONS_FILE + '.corrupt-' + Date.now();
+      fs.copyFileSync(SESSIONS_FILE, backup);
+      console.error('[storage] sessions.json illeggibile, copia salvata in', backup, '-', e.message);
+    }
+    _sessions = [];
+  }
+  return _sessions;
 }
 
 function writeSessions(sessions) {
-  fs.writeFileSync(SESSIONS_FILE, JSON.stringify(sessions, null, 2), 'utf8');
-  invalidateSessionsCache();
+  _sessions = sessions;
+  if (!_saveTimer) _saveTimer = setTimeout(flushSessions, 1500);
 }
+
+function flushSessions() {
+  clearTimeout(_saveTimer);
+  _saveTimer = null;
+  if (!_sessions) return;
+  const tmp = SESSIONS_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(_sessions), 'utf8');
+  fs.renameSync(tmp, SESSIONS_FILE);
+}
+
+['SIGTERM', 'SIGINT'].forEach(sig => process.on(sig, () => {
+  try { flushSessions(); } catch (e) { console.error('[storage] flush fallito:', e.message); }
+  process.exit(0);
+}));
 
 function eventsFilePath(sessionId) {
   const gz   = path.join(EVENTS_DIR, `${sessionId}.json.gz`);
@@ -271,20 +363,347 @@ function readClients() {
   catch { return []; }
 }
 
-// ─── Sessions cache (evita readFileSync sincrono ad ogni richiesta) ──────────
-let _sessionsCache = null;
-let _sessionsCacheTs = 0;
-const SESSIONS_CACHE_TTL = 4000; // 4 secondi
-
-function readSessionsCached() {
-  const now = Date.now();
-  if (_sessionsCache && now - _sessionsCacheTs < SESSIONS_CACHE_TTL) return _sessionsCache;
-  _sessionsCache = readSessions();
-  _sessionsCacheTs = now;
-  return _sessionsCache;
+// ─── Dati derivati per lista, filtri e statistiche ───────────────────────────
+function fmtBrowser(ua) {
+  if (!ua) return 'n/d';
+  if (/FBAN|FBAV|FB_IAB/i.test(ua))  return 'Facebook in-app';
+  if (/Instagram/i.test(ua))         return 'Instagram in-app';
+  if (/Firefox|FxiOS/i.test(ua))     return 'Firefox';
+  if (/Edg/i.test(ua))               return 'Edge';
+  if (/OPR|Opera/i.test(ua))         return 'Opera';
+  if (/SamsungBrowser/i.test(ua))    return 'Samsung Internet';
+  if (/Chrome|CriOS/i.test(ua))      return 'Chrome';
+  if (/Safari/i.test(ua))            return 'Safari';
+  return 'Altro';
 }
 
-function invalidateSessionsCache() { _sessionsCache = null; }
+function hostOf(u) {
+  try { return new URL(u).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; }
+}
+
+function pathOf(u) {
+  try { return new URL(u).pathname; } catch { return String(u || '').split('?')[0]; }
+}
+
+const SEARCH_ENGINES = [
+  [/(^|\.)google\./, 'Google'], [/(^|\.)bing\.com$/, 'Bing'], [/(^|\.)yahoo\./, 'Yahoo'],
+  [/duckduckgo\.com$/, 'DuckDuckGo'], [/ecosia\.org$/, 'Ecosia'], [/(^|\.)yandex\./, 'Yandex'],
+];
+const SOCIAL_SITES = [
+  [/facebook\.com$|fb\.com$|^l\.facebook|^lm\.facebook/, 'Meta'], [/instagram\.com$/, 'Meta'],
+  [/^t\.co$|twitter\.com$|^x\.com$/, 'X'], [/linkedin\.com$|lnkd\.in$/, 'LinkedIn'],
+  [/pinterest\./, 'Pinterest'], [/tiktok\.com$/, 'TikTok'], [/youtube\.com$|youtu\.be$/, 'YouTube'],
+  [/reddit\.com$/, 'Reddit'],
+];
+const MAIL_SITES = /mail\.google\.com$|outlook\.(live|office)\.com$|mail\.yahoo\.com$|webmail/;
+
+function channelFromName(name) {
+  const s = (name || '').toLowerCase();
+  if (!s) return '';
+  if (/google|gads|adwords|youtube/.test(s))                                 return 'Google';
+  if (/facebook|^fb|instagram|^ig$|meta/.test(s))                            return 'Meta';
+  if (/bing|microsoft/.test(s))                                              return 'Bing';
+  if (/tiktok/.test(s))                                                      return 'TikTok';
+  if (/linkedin/.test(s))                                                    return 'LinkedIn';
+  if (/pinterest/.test(s))                                                   return 'Pinterest';
+  if (/newsletter|e-?mail|klaviyo|mailchimp|brevo|sendinblue|activecampaign|mailup/.test(s)) return 'Email';
+  return s.charAt(0).toUpperCase() + s.slice(1, 30);
+}
+
+// Canale (Google, Meta, Direct…), tipologia (Paid, Organic, Social, Email, Referral, Direct) e campagna
+function trafficSource(url, referrer) {
+  const p = {};
+  try { new URL(url).searchParams.forEach((v, k) => { p[k.toLowerCase()] = v; }); } catch {}
+  const campaign = (p.utm_campaign || '').slice(0, 120);
+  const src = (p.utm_source || '').toLowerCase();
+  const med = (p.utm_medium || '').toLowerCase();
+
+  if (p.gclid || p.gbraid || p.wbraid || p.gad_source || p.dclid) return { channel: 'Google', type: 'Paid', campaign };
+  if (p.msclkid)  return { channel: 'Bing',     type: 'Paid', campaign };
+  if (p.ttclid)   return { channel: 'TikTok',   type: 'Paid', campaign };
+  if (p.li_fat_id) return { channel: 'LinkedIn', type: 'Paid', campaign };
+
+  if (src || med) {
+    const channel = channelFromName(src) || channelFromName(med) || 'Altro';
+    let type = 'Referral';
+    if (/e-?mail|newsletter/.test(med) || channel === 'Email')            type = 'Email';
+    else if (/cpc|ppc|paid|cpm|cpv|display|retarget|affiliate|ads?\b/.test(med)) type = 'Paid';
+    else if (/social|sm$|community/.test(med))                         type = 'Social';
+    else if (/organic|seo/.test(med))                                  type = 'Organic';
+    else if (!med && channel === 'Meta' && p.fbclid)                   type = 'Social';
+    return { channel: channel === 'Email' ? 'Email' : channel, type, campaign };
+  }
+  if (p.fbclid) return { channel: 'Meta', type: 'Social', campaign };
+
+  const ref = hostOf(referrer);
+  if (ref && ref !== hostOf(url)) {
+    for (const [re, name] of SEARCH_ENGINES) if (re.test(ref)) return { channel: name, type: 'Organic', campaign };
+    for (const [re, name] of SOCIAL_SITES)   if (re.test(ref)) return { channel: name, type: 'Social',  campaign };
+    if (MAIL_SITES.test(ref)) return { channel: 'Email', type: 'Email', campaign };
+    return { channel: ref, type: 'Referral', campaign };
+  }
+  return { channel: 'Direct', type: 'Direct', campaign: '' };
+}
+
+// Eventi della sessione: comportamentali e di business, dai marker del tracker
+const BEHAVIOR_EVENTS = { rage_click: 1, console_error: 1, uturn: 1, form_submit: 1 };
+const _eventsCache = new WeakMap();
+
+function sessionEvents(s) {
+  const markers = s.markers || [];
+  const cached = _eventsCache.get(s);
+  if (cached && cached.ref === markers) return cached.names;
+  const names = new Set();
+  for (const m of markers) {
+    if (!m || !m.type) continue;
+    if (BEHAVIOR_EVENTS[m.type]) names.add(m.type);
+    else if (m.type.indexOf('custom_') === 0) names.add(m.type.slice(7));
+  }
+  _eventsCache.set(s, { ref: markers, names });
+  return names;
+}
+
+function primaryLang(l) { return String(l || '').toLowerCase().split(/[-_]/)[0]; }
+
+const _derivedCache = new WeakMap();
+function derived(s) {
+  let d = _derivedCache.get(s);
+  if (d && d.url === s.url && d.pl === s.pageList) return d;
+  const pages   = (s.pageList || []).map(p => p.path || '');
+  const exit    = (pages.length ? pages[pages.length - 1] : pathOf(s.url)).split('?')[0];
+  const browserLang = primaryLang(s.language);
+  const siteLang    = primaryLang(s.siteLang);
+  d = {
+    url: s.url, pl: s.pageList,
+    source:   s.source || trafficSource(s.landingUrl || s.url, s.referrer),
+    browser:  fmtBrowser(s.userAgent),
+    exitPage: exit,
+    pages,
+    browserLang,
+    siteLang,
+    langMismatch: !!(browserLang && siteLang && browserLang !== siteLang),
+  };
+  _derivedCache.set(s, d);
+  return d;
+}
+
+function isVisible(s) {
+  return (s.eventsCount || 0) > 0 && (s.status === 'completed' || s.status === 'recording');
+}
+
+function listFilters(q) {
+  const csv = k => (q.get(k) || '').split(',').map(x => x.trim()).filter(Boolean);
+  const num = k => { const v = parseFloat(q.get(k)); return isNaN(v) ? null : v; };
+  return {
+    siteId:   q.get('siteId') || '',
+    q:        (q.get('q') || '').toLowerCase().trim(),
+    qf:       q.get('qf') || 'all',
+    device:   q.get('device') || '',
+    os:       q.get('os') || '',
+    browser:  q.get('browser') || '',
+    channel:  q.get('channel') || '',
+    type:     q.get('type') || '',
+    campaign: q.get('campaign') || '',
+    tag:      q.get('tag') || '',
+    viewed:   q.get('viewed') || '',
+    starred:  q.get('starred') === '1',
+    country:  q.get('country') || '',
+    lang:     q.get('lang') || '',
+    siteLang: q.get('siteLang') || '',
+    langMismatch: q.get('langMismatch') === '1',
+    relevance: q.get('relevance') || '',
+    ev:       csv('ev'),
+    nev:      csv('nev'),
+    minDur:   num('minDur'),
+    minPages: num('minPages'),
+    from:     num('from'),
+    to:       num('to'),
+  };
+}
+
+function matchesSearch(s, d, q, qf) {
+  const has = v => String(v || '').toLowerCase().indexOf(q) !== -1;
+  if (qf === 'landing') return has(s.landingUrl || s.url);
+  if (qf === 'pages')   return d.pages.some(has) || has(s.url);
+  if (qf === 'exit')    return has(d.exitPage);
+  if (qf === 'tags')    return (s.tags || []).some(has);
+  if (qf === 'note')    return has(s.note);
+  const evMatch = () => Array.from(sessionEvents(s)).some(has) ||
+    (s.markers || []).some(m => m && (has(m.term) || has(m.item) || (m.type === 'console_error' && has(m.msg))));
+  if (qf === 'events')  return evMatch();
+  return has(s.landingUrl || s.url) || d.pages.some(has) || (s.tags || []).some(has) || has(s.note) ||
+         has(d.source.campaign) || evMatch();
+}
+
+// skip: chiave di filtro da ignorare (per calcolare i facet "a parità degli altri filtri")
+function matchSession(s, f, skip) {
+  if (f.siteId && s.siteId !== f.siteId) return false;
+  const d = derived(s);
+  if (f.device   && skip !== 'device'   && s.deviceType !== f.device)       return false;
+  if (f.os       && skip !== 'os'       && s.os !== f.os)                   return false;
+  if (f.browser  && skip !== 'browser'  && d.browser !== f.browser)         return false;
+  if (f.channel  && skip !== 'channel'  && d.source.channel !== f.channel)  return false;
+  if (f.type     && skip !== 'type'     && d.source.type !== f.type)        return false;
+  if (f.campaign && skip !== 'campaign' && d.source.campaign !== f.campaign) return false;
+  if (f.tag      && skip !== 'tag'      && (s.tags || []).indexOf(f.tag) === -1) return false;
+  if (f.country  && skip !== 'country'  && s.country !== f.country)         return false;
+  if (f.lang     && skip !== 'lang'     && d.browserLang !== f.lang)        return false;
+  if (f.siteLang && skip !== 'siteLang' && d.siteLang !== f.siteLang)       return false;
+  if (f.relevance && skip !== 'relevance' && (s.relevance || 'low') !== f.relevance) return false;
+  if (f.langMismatch && !d.langMismatch) return false;
+  if (f.viewed === 'seen'   && !s.viewed) return false;
+  if (f.viewed === 'unseen' &&  s.viewed) return false;
+  if (f.starred && !s.starred) return false;
+  if (f.ev.length || f.nev.length) {
+    const evs = sessionEvents(s);
+    if (skip !== 'ev' && f.ev.some(e => !evs.has(e))) return false;
+    if (f.nev.some(e => evs.has(e))) return false;
+  }
+  if (f.minDur   !== null && (effectiveDuration(s) || 0) < f.minDur * 1000) return false;
+  if (f.minPages !== null && (s.pagesVisited || 1) < f.minPages)            return false;
+  if (f.from     !== null && s.startTime < f.from) return false;
+  if (f.to       !== null && s.startTime > f.to)   return false;
+  if (f.q && !matchesSearch(s, d, f.q, f.qf)) return false;
+  return true;
+}
+
+const SORTERS = {
+  startTime: s => s.startTime || 0,
+  duration:  s => effectiveDuration(s) || 0,
+  events:    s => s.eventsCount || 0,
+  pages:     s => s.pagesVisited || 1,
+  country:   s => (s.country || '').toLowerCase(),
+  relevance: s => s.relevanceScore || 0,
+};
+
+function sortSessions(list, field, dir) {
+  const key = SORTERS[field] || SORTERS.startTime;
+  const mul = dir === 'asc' ? 1 : -1;
+  return list.sort((a, b) => {
+    const va = key(a), vb = key(b);
+    if (va < vb) return -mul;
+    if (va > vb) return  mul;
+    return (b.startTime || 0) - (a.startTime || 0);
+  });
+}
+
+function filteredSorted(q) {
+  const f = listFilters(q);
+  const list = readSessions().filter(s => isVisible(s) && matchSession(s, f));
+  return { f, list: sortSessions(list, q.get('sort') || 'startTime', q.get('dir') || 'desc') };
+}
+
+function countBy(list, fn) {
+  const m = {};
+  for (const s of list) {
+    const vals = fn(s);
+    for (const v of (Array.isArray(vals) ? vals : [vals])) if (v) m[v] = (m[v] || 0) + 1;
+  }
+  return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 60);
+}
+
+function computeFacets(f) {
+  const base = readSessions().filter(s => isVisible(s) && (!f.siteId || s.siteId === f.siteId));
+  const facet = (key, fn) => countBy(base.filter(s => matchSession(s, f, key)), fn);
+  return {
+    device:   facet('device',   s => s.deviceType || 'desktop'),
+    os:       facet('os',       s => s.os),
+    browser:  facet('browser',  s => derived(s).browser),
+    channel:  facet('channel',  s => derived(s).source.channel),
+    type:     facet('type',     s => derived(s).source.type),
+    campaign: facet('campaign', s => derived(s).source.campaign),
+    tag:      facet('tag',      s => s.tags || []),
+    country:  facet('country',  s => s.country),
+    lang:     facet('lang',     s => derived(s).browserLang),
+    siteLang: facet('siteLang', s => derived(s).siteLang),
+    relevance: facet('relevance', s => s.relevance || 'low'),
+    ev:       facet('ev',       s => Array.from(sessionEvents(s))),
+    viewed:   facet('viewed',   s => s.viewed ? 'seen' : 'unseen'),
+  };
+}
+
+function siteStats(siteId) {
+  const all = readSessions().filter(s => isVisible(s) && (!siteId || s.siteId === siteId));
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const durs = all.map(effectiveDuration).filter(Boolean);
+  return {
+    total:       all.length,
+    today:       all.filter(s => s.startTime >= today.getTime()).length,
+    avgDuration: durs.length ? Math.round(durs.reduce((a, b) => a + b, 0) / durs.length) : 0,
+    rageClicks:  all.reduce((a, s) => a + (s.rageClicks || 0), 0),
+    unseen:      all.filter(s => !s.viewed).length,
+  };
+}
+
+// Versione leggera per la lista: niente marker né elenco pagine
+function sessionLite(s) {
+  const d = derived(s);
+  const lite = {};
+  for (const k in s) if (k !== 'markers' && k !== 'pageList' && k !== 'tagMarkers') lite[k] = s[k];
+  lite.duration     = effectiveDuration(s);
+  if (s.status === 'recording' || lite.relevanceScore === undefined || lite.relevanceScore === null) {
+    const rel = computeRelevance(Object.assign({}, s, { duration: lite.duration }));
+    lite.relevanceScore = rel.relevanceScore;
+    lite.relevance      = rel.relevance;
+  }
+  lite.source       = d.source;
+  lite.browser      = d.browser;
+  lite.exitPage     = d.exitPage;
+  lite.landingUrl   = s.landingUrl || s.url;
+  lite.langMismatch = d.langMismatch;
+  lite.events       = Array.from(sessionEvents(s));
+  lite.live         = s.status === 'recording' && !s.endedAt && Date.now() - lastActivity(s) < END_GRACE_MS;
+  return lite;
+}
+
+function sessionFull(s) {
+  return Object.assign({}, s, sessionLite(s), { markers: s.markers || [], pageList: s.pageList || [], tagMarkers: s.tagMarkers || [] });
+}
+
+// ─── Recupero durata delle sessioni chiuse senza /end (dati storici) ─────────
+// Legge solo il primo e l'ultimo timestamp dal file eventi, in background.
+function backfillDurations() {
+  const queue = readSessions().filter(s => s.status === 'completed' && !s.duration && !s.durationChecked && (s.eventsCount || 0) > 0);
+  if (!queue.length) return;
+  console.log(`[backfill] calcolo durata per ${queue.length} sessioni`);
+  let done = 0;
+  const next = () => {
+    const s = queue.shift();
+    if (!s) {
+      if (done) writeSessions(readSessions());
+      console.log(`[backfill] durata recuperata per ${done} sessioni`);
+      return;
+    }
+    s.durationChecked = true;
+    const { file, compressed } = eventsFilePath(s.id);
+    fs.readFile(file, (err, raw) => {
+      if (err) return setImmediate(next);
+      const parse = (e2, buf) => {
+        if (!e2) {
+          const txt = buf.toString('utf8');
+          const first = /"timestamp":(\d+)/.exec(txt);
+          const lastIdx = txt.lastIndexOf('"timestamp":');
+          const last = lastIdx !== -1 ? /"timestamp":(\d+)/.exec(txt.slice(lastIdx)) : null;
+          if (first && last) {
+            const dur = Math.min(Math.max(+last[1] - +first[1], 0), MAX_DURATION_MS);
+            if (dur > 0) {
+              s.duration = dur;
+              s.endTime  = s.startTime + dur;
+              const rel = computeRelevance(s);
+              s.relevanceScore = rel.relevanceScore;
+              s.relevance      = rel.relevance;
+              done++;
+              if (done % 200 === 0) writeSessions(readSessions());
+            }
+          }
+        }
+        setImmediate(next);
+      };
+      if (compressed) zlib.gunzip(raw, parse); else parse(null, raw);
+    });
+  };
+  next();
+}
 
 function writeClients(clients) {
   fs.writeFileSync(CLIENTS_FILE, JSON.stringify(clients, null, 2), 'utf8');
@@ -395,17 +814,18 @@ async function router(req, res) {
     const sessions = readSessions();
     const id       = body.sessionId || generateId();
 
-    // Sessione già esistente in stato 'recording' → vera navigazione multi-pagina, riprendi
-    const existingIdx = sessions.findIndex(s => s.id === id && s.status === 'recording');
-    if (existingIdx !== -1) {
-      sessions[existingIdx].url = body.url || sessions[existingIdx].url;
+    // Stesso tab, nuova pagina: continua la sessione (anche se chiusa da poco).
+    // url resta la landing: le pagine successive sono in pageList.
+    const existing = sessions.find(s => s.id === id);
+    if (existing && (existing.status === 'recording' || Date.now() - lastActivity(existing) < REOPEN_MS)) {
+      existing.status = 'recording';
+      delete existing.endedAt;
+      if (body.siteLang && !existing.siteLang) existing.siteLang = String(body.siteLang).slice(0, 20);
       writeSessions(sessions);
       json(res, 200, { ok: true, sessionId: id, continuing: true });
       return;
     }
-    // Se esiste già una sessione completata con lo stesso ID, genera un nuovo ID
-    const alreadyExists = sessions.some(s => s.id === id);
-    const finalId = alreadyExists ? generateId() : id;
+    const finalId = existing ? generateId() : id;
 
     const siteId  = body.siteId || 'default';
     const clients = readClients();
@@ -440,7 +860,10 @@ async function router(req, res) {
       endTime:        null,
       duration:       null,
       url:            body.url            || '',
+      landingUrl:     body.url            || '',
       referrer:       body.referrer       || '',
+      source:         trafficSource(body.url || '', body.referrer || ''),
+      siteLang:       String(body.siteLang || '').slice(0, 20),
       userAgent:      body.userAgent      || '',
       viewport:       body.viewport       || {},
       deviceType:     body.deviceType     || 'desktop',
@@ -488,8 +911,12 @@ async function router(req, res) {
 
     if (idx === -1) { json(res, 404, { error: 'session not found' }); return; }
 
-    const total = appendEvents(id, events);
-    sessions[idx].eventsCount = total;
+    const s = sessions[idx];
+    const total = events.length ? appendEvents(id, events) : (s.eventsCount || 0);
+    s.eventsCount = total;
+    s.lastEventAt = Date.now();
+    applyMetrics(s, body.meta);
+    if (s.status === 'completed' && Date.now() - (s.endTime || 0) < REOPEN_MS) s.status = 'recording';
     writeSessions(sessions);
     json(res, 200, { ok: true, total });
     return;
@@ -521,45 +948,11 @@ async function router(req, res) {
 
     if (idx === -1) { json(res, 404, { error: 'session not found' }); return; }
 
-    sessions[idx].endTime  = Date.now();
-    sessions[idx].duration = sessions[idx].endTime - sessions[idx].startTime;  // durata totale dalla prima pagina
-    sessions[idx].status   = 'completed';
-
-    // Scarta sessioni troppo corte (< 60 secondi) — bot, crawler, uscite immediate
-    if (sessions[idx].duration < 60000) {
-      deleteEventFile(id);
-      sessions.splice(idx, 1);
-      writeSessions(sessions);
-      json(res, 200, { ok: true, discarded: 'too_short' });
-      return;
-    }
-
-    // Cap durata a 90 minuti — sessioni più lunghe sono tab abbandonati
-    const MAX_DURATION_MS = 90 * 60 * 1000;
-    if (sessions[idx].duration > MAX_DURATION_MS) {
-      sessions[idx].duration = MAX_DURATION_MS;
-    }
-
-    // Metriche comportamentali dal tracker
-    if (body.rageClicks    !== undefined) sessions[idx].rageClicks    = body.rageClicks;
-    if (body.consoleErrors !== undefined) sessions[idx].consoleErrors = body.consoleErrors;
-    if (body.uturns        !== undefined) sessions[idx].uturns        = body.uturns;
-    if (body.pagesVisited  !== undefined) sessions[idx].pagesVisited  = body.pagesVisited;
-    if (body.pageList      !== undefined) sessions[idx].pageList      = body.pageList;
-    if (body.markers       !== undefined) sessions[idx].markers       = body.markers;
-
-    // Calcola rilevanza
-    const rel = computeRelevance(sessions[idx]);
-    sessions[idx].relevanceScore = rel.relevanceScore;
-    sessions[idx].relevance      = rel.relevance;
-
-    // Tag automatici basati sui segnali comportamentali
-    const autoTags = new Set(sessions[idx].tags || []);
-    if (sessions[idx].rageClicks    > 0) autoTags.add('😡 Frustration');
-    if (sessions[idx].consoleErrors > 0) autoTags.add('🐞 Bug');
-    if (sessions[idx].uturns        > 0) autoTags.add('😕 Confusion');
-    sessions[idx].tags = Array.from(autoTags);
-
+    // La pagina si è chiusa: la sessione resta aperta per END_GRACE_MS in attesa
+    // di un'eventuale pagina successiva; la chiude finalizeSessions().
+    const s = sessions[idx];
+    s.endedAt = Date.now();
+    applyMetrics(s, body);
     writeSessions(sessions);
     json(res, 200, { ok: true });
     return;
@@ -569,11 +962,19 @@ async function router(req, res) {
   if (method === 'GET' && pathname === '/api/clients') {
     const clients  = readClients();
     const sessions = readSessions();
-    const enriched = clients.map(c => ({
-      ...c,
-      sessionCount: sessions.filter(s => s.siteId === c.siteId).length,
-      lastSeen:     sessions.filter(s => s.siteId === c.siteId).reduce((m, s) => Math.max(m, s.startTime), 0) || null,
-    }));
+    const today    = new Date(); today.setHours(0, 0, 0, 0);
+    const counts   = {};
+    sessions.forEach(s => {
+      const c = counts[s.siteId] || (counts[s.siteId] = { total: 0, today: 0, lastSeen: 0 });
+      if (s.startTime >= today.getTime()) c.today++;
+      if (!isVisible(s)) return;
+      c.total++;
+      c.lastSeen = Math.max(c.lastSeen, s.startTime || 0);
+    });
+    const enriched = clients.map(c => {
+      const k = counts[c.siteId] || { total: 0, today: 0, lastSeen: 0 };
+      return { ...c, sessionCount: k.total, todayCount: k.today, lastSeen: k.lastSeen || null };
+    });
     json(res, 200, enriched.sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0)));
     return;
   }
@@ -623,23 +1024,71 @@ async function router(req, res) {
     return;
   }
 
-  // ── GET /api/sessions ─────────────────────────────────────────────────────
+  // ── GET /api/sessions (paginata, filtri e ordinamento su tutto l'archivio) ──
   if (method === 'GET' && pathname === '/api/sessions') {
-    const siteId = parsed.searchParams.get('siteId');
-    const limit  = Math.min(parseInt(parsed.searchParams.get('limit') || '300', 10), 1000);
-    let sessions = readSessionsCached();
-    if (siteId) sessions = sessions.filter(s => s.siteId === siteId);
-    sessions = sessions.filter(s => s.status === 'completed' || s.status === 'recording');
-    // Ordina per data desc, poi taglia al limite
-    const sorted = [...sessions]
-      .sort((a, b) => b.startTime - a.startTime)
-      .slice(0, limit)
-      .map(s => {
-        // Aggiunge exitPage (ultima pagina visitata) per il filtro client-side
-        const last = s.pageList && s.pageList.length ? s.pageList[s.pageList.length - 1].path : null;
-        return last ? Object.assign({}, s, { exitPage: last }) : s;
-      });
-    json(res, 200, sorted);
+    const q        = parsed.searchParams;
+    const pageSize = Math.min(Math.max(parseInt(q.get('pageSize') || '50', 10) || 50, 1), 200);
+    const { f, list } = filteredSorted(q);
+    const pages    = Math.max(1, Math.ceil(list.length / pageSize));
+    const page     = Math.min(Math.max(parseInt(q.get('page') || '1', 10) || 1, 1), pages);
+    json(res, 200, {
+      items:    list.slice((page - 1) * pageSize, page * pageSize).map(sessionLite),
+      total:    list.length,
+      page,
+      pageSize,
+      pages,
+      facets:   q.get('facets') === '0' ? null : computeFacets(f),
+      stats:    siteStats(f.siteId),
+    });
+    return;
+  }
+
+  // ── GET /api/stats ────────────────────────────────────────────────────────
+  if (method === 'GET' && pathname === '/api/stats') {
+    const siteId = parsed.searchParams.get('siteId') || '';
+    const all    = readSessions().filter(s => isVisible(s) && (!siteId || s.siteId === siteId));
+    const week   = Date.now() - 7 * 86400000;
+    const hours  = new Array(24).fill(0);
+    all.forEach(s => { hours[new Date(s.startTime).getHours()]++; });
+    const base   = siteStats(siteId);
+    json(res, 200, Object.assign(base, {
+      week:        all.filter(s => s.startTime > week).length,
+      totalEvents: all.reduce((a, s) => a + (s.eventsCount || 0), 0),
+      hours,
+      devices:     countBy(all, s => s.deviceType || 'desktop'),
+      browsers:    countBy(all, s => derived(s).browser),
+      oses:        countBy(all, s => s.os || 'n/d'),
+      langs:       countBy(all, s => derived(s).browserLang || 'n/d'),
+      sources:     countBy(all, s => { const x = derived(s).source; return x.channel === x.type ? x.channel : x.channel + ' · ' + x.type; }),
+      topPages:    countBy(all, s => pathOf(s.landingUrl || s.url)).slice(0, 8),
+      langMismatch: all.filter(s => derived(s).langMismatch).length,
+    }));
+    return;
+  }
+
+  // ── POST /api/sessions/viewed (segna come viste in blocco) ────────────────
+  if (method === 'POST' && pathname === '/api/sessions/viewed') {
+    const body = await readBody(req);
+    const ids  = new Set(Array.isArray(body.ids) ? body.ids.slice(0, 50000) : []);
+    const sessions = readSessions();
+    let n = 0;
+    sessions.forEach(s => { if (ids.has(s.id) && !s.viewed) { s.viewed = true; s.viewedAt = Date.now(); n++; } });
+    if (n) writeSessions(sessions);
+    json(res, 200, { ok: true, updated: n });
+    return;
+  }
+
+  // ── GET /api/sessions/:id/neighbors (precedente/successiva con gli stessi filtri) ─
+  const neighborsMatch = pathname.match(/^\/api\/sessions\/([^/]+)\/neighbors$/);
+  if (method === 'GET' && neighborsMatch) {
+    const { list } = filteredSorted(parsed.searchParams);
+    const i = list.findIndex(s => s.id === neighborsMatch[1]);
+    json(res, 200, {
+      index: i,
+      total: list.length,
+      prev:  i > 0 ? list[i - 1].id : null,
+      next:  i !== -1 && i < list.length - 1 ? list[i + 1].id : null,
+    });
     return;
   }
 
@@ -657,7 +1106,7 @@ async function router(req, res) {
     const id      = getSessionMatch[1];
     const session = readSessions().find(s => s.id === id);
     if (!session) { json(res, 404, { error: 'not found' }); return; }
-    json(res, 200, session);
+    json(res, 200, sessionFull(session));
     return;
   }
 
@@ -673,8 +1122,9 @@ async function router(req, res) {
     if (body.tagMarkers !== undefined) sessions[idx].tagMarkers = body.tagMarkers;
     if (body.starred    !== undefined) sessions[idx].starred    = body.starred;
     if (body.note       !== undefined) sessions[idx].note       = body.note;
+    if (body.viewed     !== undefined) { sessions[idx].viewed = !!body.viewed; sessions[idx].viewedAt = body.viewed ? Date.now() : null; }
     writeSessions(sessions);
-    json(res, 200, sessions[idx]);
+    json(res, 200, sessionLite(sessions[idx]));
     return;
   }
 
@@ -744,7 +1194,9 @@ async function router(req, res) {
 // ─── Avvio ───────────────────────────────────────────────────────────────────
 initStorage();
 scheduleTTL();
-setInterval(cleanupStaleSessions, 5 * 60 * 1000); // ogni 5 min: completa sessioni abbandonate
+setInterval(finalizeSessions, 60 * 1000);
+setTimeout(backfillDurations, 10 * 1000);
+setInterval(backfillDurations, 30 * 60 * 1000);
 
 // Log diagnostico: verifica volume montato correttamente
 console.log('[startup] DATA_DIR =', DATA_DIR);
