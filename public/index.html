@@ -13,8 +13,9 @@
     .replayer-wrapper { position: relative; }
     .replayer-wrapper iframe { border: none; pointer-events: none; }
     .replayer-mouse {
-      position: absolute; width: 20px; height: 20px; border-radius: 50%;
-      border: 2px solid rgba(0,0,0,.5); background: rgba(255,255,255,.7);
+      position: absolute; width: 12px; height: 12px; border-radius: 50%;
+      border: 1.5px solid rgba(255,255,255,.9); background: rgba(91,106,240,.45);
+      box-shadow: 0 0 0 1px rgba(0,0,0,.15);
       transform: translate(-50%,-50%); pointer-events: none; transition: left .05s, top .05s;
     }
     canvas.replayer-mouse-tail { position: absolute; pointer-events: none; }
@@ -562,6 +563,87 @@
     input[type="date"] { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; color: var(--text); font-size: 13px; font-family: 'Inter', sans-serif; outline: none; width: 100%; box-sizing: border-box; }
     input[type="date"]:focus { border-color: #b8b4ac; }
     code { background: #f0eee7; border-radius: 4px; padding: 1px 5px; font-size: 12px; }
+    /* ─── Filtri lista ──────────────────────────────────────────────── */
+    .sr-search-field { border: none; background: #f5f3ee; border-radius: 6px; font-size: 12px; padding: 3px 4px; color: var(--muted); font-family: 'Inter', sans-serif; outline: none; cursor: pointer; }
+    .sr-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; flex-shrink: 0; }
+    .sr-seg { display: inline-flex; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 2px; }
+    .sr-seg button { border: none; background: transparent; padding: 5px 11px; border-radius: 8px; font-size: 12px; font-weight: 500; cursor: pointer; color: var(--muted); font-family: 'Inter', sans-serif; white-space: nowrap; }
+    .sr-seg button.active { background: #1f1d1a; color: #fff; }
+    .sr-filter-selects { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex-basis: 100%; padding: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+    .sr-fsel { border: 1px solid var(--border); background: var(--card); border-radius: 9px; padding: 5px 8px; font-size: 12px; color: var(--text); font-family: 'Inter', sans-serif; max-width: 190px; cursor: pointer; outline: none; }
+    .sr-fsel.set { border-color: #1f1d1a; background: #1f1d1a; color: #fff; }
+    .sr-fnum { width: 92px; border: 1px solid var(--border); background: var(--card); border-radius: 9px; padding: 5px 8px; font-size: 12px; font-family: 'Inter', sans-serif; outline: none; }
+    .sr-fnum.set { border-color: #1f1d1a; }
+    .sr-fcheck { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); cursor: pointer; white-space: nowrap; }
+    .sr-chips:empty { display: none; }
+    .chip .x { opacity: .6; margin-left: 2px; }
+    .sr-mobile-only { display: none !important; }
+    .sr-pager { display: flex; align-items: center; gap: 10px; justify-content: flex-end; padding: 10px 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); flex-shrink: 0; }
+    .sr-pager button { border: 1px solid var(--border); background: var(--card); border-radius: 8px; padding: 4px 10px; cursor: pointer; font-size: 12px; color: var(--text); }
+    .sr-pager button:disabled { opacity: .4; cursor: default; }
+    .sr-pager select { border: 1px solid var(--border); border-radius: 8px; padding: 3px 6px; font-size: 12px; background: var(--card); }
+    .btn-play-row { position: relative; }
+    .btn-play-row .unseen-dot { position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; border-radius: 50%; background: #5b6af0; border: 2px solid var(--card); }
+    .btn-play-row.replay { color: var(--muted); }
+    .src-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; border-radius: 6px; padding: 2px 7px; white-space: nowrap; background: #eceae4; color: #6b6656; }
+    .src-pill.Paid { background: #fbe6a8; color: #92660a; }
+    .src-pill.Organic { background: #d9f0d8; color: #2f7a3c; }
+    .src-pill.Social { background: #dde6fb; color: #3752c4; }
+    .src-pill.Email { background: #ece0fb; color: #6b3fb8; }
+    .src-camp { display: block; font-size: 10.5px; color: var(--muted); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ev-icons { display: inline-flex; gap: 3px; font-size: 13px; }
+
+    /* ─── Header player ─────────────────────────────────────────────── */
+    .player-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .player-title-row .player-session-url { min-width: 0; flex: 0 1 auto; }
+    .icon-btn { border: 1px solid var(--border); background: var(--card); border-radius: 7px; padding: 3px 7px; font-size: 11.5px; color: var(--muted); cursor: pointer; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; font-family: 'Inter', sans-serif; line-height: 1.3; }
+    .icon-btn:hover { background: #f5f3ee; color: var(--text); }
+    .icon-btn:disabled { opacity: .35; cursor: default; }
+    .player-params { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .player-params code { font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .player-nav { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .player-nav .icon-btn { font-size: 16px; padding: 1px 9px; }
+    .player-nav-pos { font-size: 11.5px; color: var(--muted); min-width: 54px; text-align: center; font-variant-numeric: tabular-nums; }
+    .meta-pill { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; border-radius: 6px; padding: 2px 7px; }
+    .events-list { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; min-width: 0; max-height: 84px; overflow: auto; }
+    .ev-btn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--border); background: var(--card); border-radius: 6px; font-size: 11px; padding: 3px 8px; cursor: pointer; max-width: 340px; color: var(--text); font-family: 'Inter', sans-serif; }
+    .ev-btn .t { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .ev-btn .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ev-btn:hover { border-color: #b8b4ac; }
+    .replay-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 10.5px; color: var(--muted); flex: 1 0 100%; padding-top: 6px; border-top: 1px solid #f0eee7; }
+    .replay-controls { flex-wrap: wrap; }
+    .replay-progress { min-width: 140px; }
+    .replay-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+    .replay-check { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--muted); cursor: pointer; white-space: nowrap; }
+    #player-area { min-width: 0; }
+
+    /* ─── Mobile ────────────────────────────────────────────────────── */
+    @media (max-width: 760px) {
+      .sr-nav { display: none; }
+      #pane-sessions { padding: 14px 12px 0 !important; }
+      .sr-pane-header { flex-direction: column; }
+      .sr-pane-actions { flex-wrap: wrap; }
+      .sr-search { width: 100%; }
+      .sr-kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .sr-kpi-tile { padding: 12px; border-radius: 14px; }
+      .sr-kpi-value { font-size: 20px; }
+      .player-toolbar { padding: 10px 12px; }
+      .player-wrap { padding: 10px; }
+      .replay-controls { flex-wrap: wrap; gap: 8px; padding: 10px; }
+      .replay-progress { order: -1; flex: 1 0 100%; margin: 6px 0 4px; }
+      .replay-zoom-btns { display: none; }
+      .session-note-input { min-width: 0; flex: 1 0 100%; margin-left: 0 !important; }
+      .sr-pager { justify-content: space-between; flex-wrap: wrap; }
+      .player-toolbar { max-height: 48vh; overflow: auto; }
+      #pane-sessions { overflow: auto !important; }
+      .sr-table-card { flex: none; height: 70vh; }
+      .sr-mobile-only { display: flex !important; }
+      .player-toolbar-row:first-child .player-session-info { order: 3; flex: 1 0 100%; }
+      .player-toolbar-row:first-child .player-nav { margin-left: auto; }
+      .player-session-meta { gap: 3px 8px; font-size: 11px; }
+      .tag-picker-btn { padding: 3px 7px; font-size: 11px; }
+      .replay-legend span:last-child { display: none; }
+    }
 </style>
 
 </head>
@@ -641,6 +723,10 @@
         <div>
           <div class="sr-pane-title"><span id="sessions-sidebar-title">Sessioni</span></div>
           <div class="sr-pane-subtitle">Replay e comportamento utenti in tempo reale</div>
+          <div class="sr-mobile-only" style="gap:6px;margin-top:8px;">
+            <select class="sr-fsel" id="mobile-client-select" onchange="selectClient(this.value || null)"></select>
+            <button class="chip" onclick="switchTab('stats')">Statistiche</button>
+          </div>
         </div>
         <div class="sr-pane-actions">
           <button class="player-btn player-btn-ghost" style="padding:6px 12px;font-size:12px;" onclick="loadSessions()">
@@ -667,7 +753,16 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
             </svg>
-            <input type="text" id="search-input" placeholder="Cerca per URL…" oninput="filterSessions()" />
+            <select id="search-field" class="sr-search-field" onchange="filterSessions()" title="Dove cercare">
+              <option value="all">Ovunque</option>
+              <option value="landing">Landing</option>
+              <option value="pages">Pagine visitate</option>
+              <option value="exit">Exit page</option>
+              <option value="tags">Tag</option>
+              <option value="note">Note</option>
+              <option value="events">Eventi</option>
+            </select>
+            <input type="text" id="search-input" placeholder="Cerca pagine, tag, note…" oninput="filterSessions()" />
           </div>
         </div>
       </div>
@@ -677,7 +772,7 @@
         <div class="sr-kpi-tile" style="background:var(--grad-info);">
           <div class="sr-kpi-label">Sessioni totali</div>
           <div class="sr-kpi-value" id="stat-total">–</div>
-          <div class="sr-kpi-sub">registrate finora</div>
+          <div class="sr-kpi-sub" id="stat-unseen">registrate finora</div>
         </div>
         <div class="sr-kpi-tile" style="background:var(--grad-good);">
           <div class="sr-kpi-label">Oggi</div>
@@ -696,16 +791,13 @@
         </div>
       </div>
 
-      <!-- Device chips -->
-      <div class="sr-chips" id="filter-chips"></div>
-
-      <!-- Exit page filter -->
-      <div class="sr-exitpage-filter">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M9 18l6-6-6-6"/>
-        </svg>
-        <input type="text" id="exit-page-input" placeholder="Exit page contiene… (es. carrello)" oninput="applyFilters()" />
+      <!-- Filtri -->
+      <div class="sr-filters" id="sr-filters">
+        <div class="sr-seg" id="filter-viewed"></div>
+        <button class="chip" id="filters-toggle" onclick="toggleFiltersPanel()">Filtri</button>
+        <div class="sr-filter-selects" id="filter-selects" style="display:none"></div>
       </div>
+      <div class="sr-chips" id="filter-chips"></div>
 
       <!-- Table card -->
       <div class="sr-table-card">
@@ -715,12 +807,14 @@
             <span>Caricamento…</span>
           </div>
         </div>
+        <div class="sr-pager" id="sr-pager"></div>
       </div>
     </div><!-- /pane-sessions -->
 
     <!-- PANE: Statistiche ───────────────────────────────────────────────── -->
     <div id="pane-stats" style="display:none;flex:1;overflow:hidden;flex-direction:column;">
       <div class="stats-pane-header">
+        <button class="chip sr-mobile-only" style="margin-bottom:8px;width:max-content" onclick="switchTab('sessions')">‹ Sessioni</button>
         <div class="sr-pane-title">Statistiche</div>
         <div class="sr-pane-subtitle">Panoramica aggregata su tutte le sessioni</div>
       </div>
@@ -743,10 +837,22 @@
           Lista
         </button>
         <div class="player-session-info">
-          <div class="player-session-url" id="player-url"></div>
+          <div class="player-title-row">
+            <div class="player-session-url" id="player-url"></div>
+            <button class="icon-btn" title="Copia URL completo" onclick="copyCurrentUrl()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            </button>
+            <button class="icon-btn" id="btn-params" title="Mostra parametri URL" onclick="toggleParams()" style="display:none">Parametri</button>
+          </div>
+          <div class="player-params" id="player-params" style="display:none"></div>
           <div class="player-session-meta" id="player-meta"></div>
         </div>
-        <button class="player-btn player-btn-ghost" id="btn-play" onclick="startReplay()">
+        <div class="player-nav">
+          <button class="icon-btn" id="btn-prev" title="Sessione precedente (stessi filtri)" onclick="gotoNeighbor('prev')">‹</button>
+          <span class="player-nav-pos" id="player-nav-pos"></span>
+          <button class="icon-btn" id="btn-next" title="Sessione successiva (stessi filtri)" onclick="gotoNeighbor('next')">›</button>
+        </div>
+        <button class="player-btn player-btn-ghost" id="btn-play" onclick="startReplay()" style="display:none">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
           Play
         </button>
@@ -769,8 +875,8 @@
                onblur="saveNote(this.value)" onkeydown="if(event.key==='Enter')this.blur()" style="margin-left:auto;" />
       </div>
       <div class="player-toolbar-row" id="js-errors-row" style="display:none;flex-wrap:wrap;gap:6px;align-items:flex-start;">
-        <span style="font-size:11px;color:#e0723a;font-weight:600;white-space:nowrap;">⚠ Errori JS</span>
-        <div id="js-errors-list" style="display:flex;flex-wrap:wrap;gap:4px;flex:1;"></div>
+        <span class="tag-picker-label" style="padding-top:4px">Eventi</span>
+        <div id="js-errors-list" class="events-list"></div>
       </div>
     </div>
 
@@ -1012,7 +1118,7 @@
 
   function renderClients() {
     var container = document.getElementById('clients-list');
-    var allCount  = sessions.length;
+    var allCount  = clients.reduce(function (a, c) { return a + (c.sessionCount || 0); }, 0);
     var rows = '<div class="client-item' + (currentClient === null ? ' active' : '') + '" onclick="selectClient(null)">' +
       '<div class="client-dot" style="background:var(--muted)"></div>' +
       '<span class="client-name">Tutti i clienti</span>' +
@@ -1052,6 +1158,13 @@
       rows += '<div style="padding:12px 10px;font-size:11px;color:var(--muted);">Nessun cliente.<br/>Clicca + per aggiungerne uno.</div>';
     }
     container.innerHTML = rows;
+
+    var mSel = document.getElementById('mobile-client-select');
+    if (mSel) {
+      mSel.innerHTML = '<option value="">Tutti i clienti (' + allCount + ')</option>' + clients.map(function (c) {
+        return '<option value="' + c.id + '"' + (currentClient && currentClient.id === c.id ? ' selected' : '') + '>' + escHtml(c.name) + ' (' + (c.sessionCount || 0) + ')</option>';
+      }).join('');
+    }
   }
 
   window.startRename = function (id) {
@@ -1208,52 +1321,251 @@
       });
   };
 
+  // ── Stato lista (paginazione, ordinamento e filtri sono lato server) ────────
+  var listState = {
+    page:     1,
+    pageSize: parseInt(localStorage.getItem('sr_page_size') || '50', 10) || 50,
+    total:    0,
+    pages:    1,
+    facets:   null,
+  };
+  var listFilters = {};   // es. { device: 'mobile', channel: 'Google', ev: 'purchase' }
+  var _loadSeq = 0;
+
+  var FILTER_DEFS = [
+    { key: 'device',    label: 'Dispositivo' },
+    { key: 'os',        label: 'Sistema' },
+    { key: 'browser',   label: 'Browser' },
+    { key: 'channel',   label: 'Sorgente' },
+    { key: 'type',      label: 'Tipo traffico' },
+    { key: 'campaign',  label: 'Campagna' },
+    { key: 'tag',       label: 'Tag' },
+    { key: 'relevance', label: 'Rilevanza', fmt: function (v) { return { high: 'Alta', medium: 'Media', low: 'Bassa' }[v] || v; } },
+    { key: 'country',   label: 'Paese', fmt: function (v) { return countryFlag(v) + ' ' + v; } },
+    { key: 'lang',      label: 'Lingua browser' },
+    { key: 'siteLang',  label: 'Lingua sito' },
+    { key: 'ev',        label: 'Con evento',  facet: 'ev', fmt: function (v) { return evLabel(v); } },
+    { key: 'nev',       label: 'Senza evento', facet: 'ev', fmt: function (v) { return evLabel(v); } },
+  ];
+
+  // Eventi di business e comportamentali: icona + etichetta
+  var EVENT_META = {
+    add_to_cart:       ['🛒', 'Aggiunta al carrello'],
+    remove_from_cart:  ['➖', 'Rimozione dal carrello'],
+    view_cart:         ['🧺', 'Carrello visto'],
+    begin_checkout:    ['💳', 'Checkout iniziato'],
+    add_shipping_info: ['🚚', 'Dati spedizione'],
+    add_payment_info:  ['💳', 'Dati pagamento'],
+    purchase:          ['✅', 'Acquisto'],
+    refund:            ['↩️', 'Rimborso'],
+    search:            ['🔍', 'Ricerca'],
+    view_search_results: ['🔍', 'Risultati ricerca'],
+    sign_up:           ['👤', 'Registrazione'],
+    login:             ['🔑', 'Login'],
+    generate_lead:     ['📨', 'Lead'],
+    newsletter_signup: ['✉️', 'Iscrizione newsletter'],
+    subscribe:         ['✉️', 'Iscrizione'],
+    contact:           ['📨', 'Contatto'],
+    support_ticket:    ['🎫', 'Ticket assistenza'],
+    form_submit:       ['📝', 'Invio form'],
+    rage_click:        ['😠', 'Rage click'],
+    console_error:     ['⚠', 'Errore JS'],
+    uturn:             ['↩', 'U-turn'],
+  };
+  function evIcon(n)  { return (EVENT_META[n] || ['•'])[0]; }
+  function evLabel(n) { return EVENT_META[n] ? EVENT_META[n][1] : n.replace(/_/g, ' '); }
+
+  function buildQuery(extra) {
+    var p = new URLSearchParams();
+    if (currentClient) p.set('siteId', currentClient.siteId);
+    var q = (document.getElementById('search-input').value || '').trim();
+    if (q) { p.set('q', q); p.set('qf', document.getElementById('search-field').value || 'all'); }
+    Object.keys(listFilters).forEach(function (k) {
+      if (listFilters[k] !== '' && listFilters[k] !== undefined && listFilters[k] !== null) p.set(k, listFilters[k]);
+    });
+    p.set('sort', currentSort.field);
+    p.set('dir',  currentSort.dir);
+    Object.keys(extra || {}).forEach(function (k) { p.set(k, extra[k]); });
+    return p;
+  }
+
   // ── Carica sessioni ─────────────────────────────────────────────────────────
   var _sessionsInitDone = false;
   window.loadSessions = function () {
-    var url = API + '/api/sessions';
-    if (currentClient) url += '?siteId=' + encodeURIComponent(currentClient.siteId);
-    apiFetch(url)
+    var seq = ++_loadSeq;
+    var p = buildQuery({ page: listState.page, pageSize: listState.pageSize });
+    return apiFetch(API + '/api/sessions?' + p.toString())
       .then(function (r) { return r.json(); })
       .then(function (data) {
-        sessions = data;
-        renderFilterChips();
-        applyFilters();
-        updateStats();
-        renderClients();
-        // Prima chiamata: auto-seleziona sessione da link condiviso (?session=ID)
+        if (seq !== _loadSeq) return;   // risposta superata da una richiesta più recente
+        sessions         = data.items || [];
+        listState.total  = data.total || 0;
+        listState.pages  = data.pages || 1;
+        listState.page   = data.page  || 1;
+        listState.facets = data.facets;
+        renderFilters();
+        renderSessions(sessions);
+        renderPager();
+        updateStats(data.stats || {});
         if (!_sessionsInitDone) {
           _sessionsInitDone = true;
-          if (sharedSessionId) {
-            var target = sessions.find(function (s) { return s.id === sharedSessionId; });
-            if (target) setTimeout(function () { playSession(sharedSessionId); }, 300);
-          }
+          if (sharedSessionId) setTimeout(function () { playSession(sharedSessionId); }, 100);
         }
       })
       .catch(function () {
+        if (seq !== _loadSeq) return;
         document.getElementById('sessions-list').innerHTML =
           '<div class="empty-state"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span>Impossibile contattare il server.<br/>Verifica che sia avviato.</span></div>';
       });
   };
 
-  function updateStats() {
-    var all = sessions;
-    document.getElementById('stat-total').textContent = all.length;
-    var today = new Date().toDateString();
-    var todayCount = all.filter(function (s) {
-      return new Date(s.startTime).toDateString() === today;
-    }).length;
-    document.getElementById('stat-today').textContent = todayCount;
-    // Durata media
-    var withDur = all.filter(function (s) { return s.duration; });
+  function reloadFromFirstPage() { listState.page = 1; loadSessions(); }
+
+  function updateStats(st) {
+    document.getElementById('stat-total').textContent = (st.total || 0).toLocaleString('it-IT');
+    document.getElementById('stat-today').textContent = (st.today || 0).toLocaleString('it-IT');
+    var unseenEl = document.getElementById('stat-unseen');
+    if (unseenEl) unseenEl.textContent = st.unseen ? st.unseen.toLocaleString('it-IT') + ' da vedere' : 'tutte viste';
     var avgEl = document.getElementById('stat-avg-dur');
-    if (avgEl) avgEl.textContent = withDur.length
-      ? fmtDuration(Math.round(withDur.reduce(function (a, s) { return a + s.duration; }, 0) / withDur.length))
-      : '–';
-    // Rage click totali
+    if (avgEl) avgEl.textContent = st.avgDuration ? fmtDuration(st.avgDuration) : '–';
     var rageEl = document.getElementById('stat-rage');
-    if (rageEl) rageEl.textContent = all.reduce(function (a, s) { return a + (s.rageClicks || 0); }, 0);
+    if (rageEl) rageEl.textContent = (st.rageClicks || 0).toLocaleString('it-IT');
   }
+
+  // ── Filtri ─────────────────────────────────────────────────────────────────
+  function renderFilters() {
+    var f = listState.facets || {};
+    var viewedCounts = {};
+    (f.viewed || []).forEach(function (g) { viewedCounts[g[0]] = g[1]; });
+    var seen = viewedCounts.seen || 0, unseen = viewedCounts.unseen || 0;
+    var v = listFilters.viewed || '';
+    function segBtn(val, label) {
+      return '<button class="' + (v === val ? 'active' : '') + '" onclick="setListFilter(\'viewed\',\'' + val + '\')">' + label + '</button>';
+    }
+    document.getElementById('filter-viewed').innerHTML =
+      segBtn('', 'Tutte <span style="opacity:.6">' + (seen + unseen) + '</span>') +
+      segBtn('unseen', 'Da vedere <span style="opacity:.6">' + unseen + '</span>') +
+      segBtn('seen', 'Viste <span style="opacity:.6">' + seen + '</span>');
+    var nActive = Object.keys(listFilters).filter(function (k) { return k !== 'viewed' && listFilters[k]; }).length;
+    var tg = document.getElementById('filters-toggle');
+    if (tg) tg.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg> Filtri' + (nActive ? ' <b>' + nActive + '</b>' : '') + (filtersOpen ? ' ▴' : ' ▾');
+    document.getElementById('filter-selects').style.display = filtersOpen ? 'flex' : 'none';
+
+    var html = '';
+    FILTER_DEFS.forEach(function (d) {
+      var groups = f[d.facet || d.key] || [];
+      var cur = listFilters[d.key] || '';
+      if (!groups.length && !cur) return;
+      if (d.key === 'nev' && !groups.length) return;
+      var opts = '<option value="">' + d.label + '</option>';
+      var hasCur = false;
+      groups.forEach(function (g) {
+        if (g[0] === cur) hasCur = true;
+        var label = d.fmt ? d.fmt(g[0]) : g[0];
+        opts += '<option value="' + escHtml(g[0]) + '"' + (g[0] === cur ? ' selected' : '') + '>' +
+          escHtml(label) + (d.key === 'nev' ? '' : ' (' + g[1] + ')') + '</option>';
+      });
+      if (cur && !hasCur) opts += '<option value="' + escHtml(cur) + '" selected>' + escHtml(d.fmt ? d.fmt(cur) : cur) + ' (0)</option>';
+      html += '<select class="sr-fsel' + (cur ? ' set' : '') + '" title="' + d.label + '" onchange="setListFilter(\'' + d.key + '\', this.value)">' + opts + '</select>';
+    });
+    html +=
+      '<input class="sr-fnum' + (listFilters.minDur ? ' set' : '') + '" type="number" min="0" placeholder="Durata ≥ s" title="Durata minima in secondi" value="' + (listFilters.minDur || '') + '" onchange="setListFilter(\'minDur\', this.value)">' +
+      '<input class="sr-fnum' + (listFilters.minPages ? ' set' : '') + '" type="number" min="1" placeholder="Pagine ≥" title="Numero minimo di pagine visitate" value="' + (listFilters.minPages || '') + '" onchange="setListFilter(\'minPages\', this.value)">' +
+      '<input class="sr-fnum' + (listFilters.from ? ' set' : '') + '" style="width:130px" type="date" title="Dal giorno" value="' + tsToDate(listFilters.from) + '" onchange="setListFilter(\'from\', this.value ? dateToLocalTs(this.value, false) : \'\')">' +
+      '<input class="sr-fnum' + (listFilters.to ? ' set' : '') + '" style="width:130px" type="date" title="Al giorno" value="' + tsToDate(listFilters.to) + '" onchange="setListFilter(\'to\', this.value ? dateToLocalTs(this.value, true) : \'\')">' +
+      '<label class="sr-fcheck" title="Lingua del browser diversa dalla lingua del sito"><input type="checkbox"' + (listFilters.langMismatch ? ' checked' : '') + ' onchange="setListFilter(\'langMismatch\', this.checked ? \'1\' : \'\')"> Lingua diversa</label>' +
+      '<label class="sr-fcheck"><input type="checkbox"' + (listFilters.starred ? ' checked' : '') + ' onchange="setListFilter(\'starred\', this.checked ? \'1\' : \'\')"> ★ Preferite</label>';
+    document.getElementById('filter-selects').innerHTML = html;
+
+    // Chip dei filtri attivi, con azzeramento
+    var active = Object.keys(listFilters).filter(function (k) { return listFilters[k]; });
+    var chips = '';
+    if (active.length) {
+      active.forEach(function (k) {
+        var def = FILTER_DEFS.find(function (d) { return d.key === k; });
+        var val = listFilters[k];
+        var label = def ? def.label + ': ' + (def.fmt ? def.fmt(val) : val)
+          : k === 'viewed'   ? (val === 'seen' ? 'Viste' : 'Da vedere')
+          : k === 'minDur'   ? 'Durata ≥ ' + val + 's'
+          : k === 'minPages' ? 'Pagine ≥ ' + val
+          : k === 'from'     ? 'Dal ' + tsToDate(val)
+          : k === 'to'       ? 'Al ' + tsToDate(val)
+          : k === 'langMismatch' ? 'Lingua diversa'
+          : k === 'starred'  ? 'Preferite' : k;
+        chips += '<button class="chip active" onclick="setListFilter(\'' + k + '\',\'\')">' + escHtml(label) + '<span class="x">✕</span></button>';
+      });
+      chips += '<button class="chip" onclick="clearListFilters()">Azzera filtri</button>';
+    }
+    document.getElementById('filter-chips').innerHTML = chips;
+  }
+
+  function tsToDate(ts) {
+    if (!ts) return '';
+    var d = new Date(+ts);
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+
+  window.setListFilter = function (key, value) {
+    if (value === '' || value === null || value === undefined) delete listFilters[key];
+    else listFilters[key] = String(value);
+    reloadFromFirstPage();
+  };
+
+  var filtersOpen = localStorage.getItem('sr_filters_open') === '1';
+  window.toggleFiltersPanel = function () {
+    filtersOpen = !filtersOpen;
+    localStorage.setItem('sr_filters_open', filtersOpen ? '1' : '0');
+    renderFilters();
+  };
+
+  window.clearListFilters = function () {
+    listFilters = {};
+    document.getElementById('search-input').value = '';
+    reloadFromFirstPage();
+  };
+
+  // Compatibilità con i vecchi richiami
+  window.toggleFilter = function (key, value) { setListFilter(key, listFilters[key] === value ? '' : value); };
+  function applyFilters() { loadSessions(); }
+  window.applyFilters = applyFilters;
+
+  var _searchTimer = null;
+  window.filterSessions = function () {
+    clearTimeout(_searchTimer);
+    _searchTimer = setTimeout(reloadFromFirstPage, 300);
+  };
+
+  // ── Paginazione ────────────────────────────────────────────────────────────
+  function renderPager() {
+    var el = document.getElementById('sr-pager');
+    if (!el) return;
+    var from = listState.total ? (listState.page - 1) * listState.pageSize + 1 : 0;
+    var to   = Math.min(listState.page * listState.pageSize, listState.total);
+    el.innerHTML =
+      '<span>Righe per pagina <select onchange="setPageSize(this.value)">' +
+        [25, 50, 100].map(function (n) { return '<option' + (n === listState.pageSize ? ' selected' : '') + '>' + n + '</option>'; }).join('') +
+      '</select></span>' +
+      '<span>' + from.toLocaleString('it-IT') + '–' + to.toLocaleString('it-IT') + ' di ' + listState.total.toLocaleString('it-IT') + '</span>' +
+      '<button onclick="gotoPage(1)"' + (listState.page <= 1 ? ' disabled' : '') + ' title="Prima pagina">«</button>' +
+      '<button onclick="gotoPage(' + (listState.page - 1) + ')"' + (listState.page <= 1 ? ' disabled' : '') + '>‹ Prec.</button>' +
+      '<span>Pagina ' + listState.page + ' di ' + listState.pages + '</span>' +
+      '<button onclick="gotoPage(' + (listState.page + 1) + ')"' + (listState.page >= listState.pages ? ' disabled' : '') + '>Succ. ›</button>' +
+      '<button onclick="gotoPage(' + listState.pages + ')"' + (listState.page >= listState.pages ? ' disabled' : '') + ' title="Ultima pagina">»</button>';
+  }
+
+  window.gotoPage = function (n) {
+    listState.page = Math.max(1, Math.min(n, listState.pages));
+    loadSessions().then(function () {
+      var list = document.getElementById('sessions-list');
+      if (list) list.scrollTop = 0;
+    });
+  };
+
+  window.setPageSize = function (n) {
+    listState.pageSize = parseInt(n, 10) || 50;
+    localStorage.setItem('sr_page_size', String(listState.pageSize));
+    reloadFromFirstPage();
+  };
 
   // ── Render lista (table view) ──────────────────────────────────────────────
   var TAGS_LIST = ['🐞 Bug','⚠️ UI/UX','😕 Confusion','😡 Frustration','🎉 Success','🏆 Conversion'];
@@ -1266,6 +1578,8 @@
     });
   }
 
+  var RELEVANCE_HELP = 'Punteggio 0–100 calcolato da durata, pagine visitate, rage click, errori JS e u-turn. Alta ≥ 60, Media ≥ 30.';
+
   // Badge rilevanza
   function relevanceBadge(r, score) {
     var cfg = {
@@ -1274,8 +1588,8 @@
       low:    { bg: '#eceae4', color: '#8a8579', label: 'Bassa' }
     };
     var c = cfg[r] || cfg.low;
-    return '<span style="display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:600;color:' + c.color + ';background:' + c.bg + ';border-radius:7px;padding:2px 8px;">' +
-      c.label + (score ? ' <span style="opacity:.55;font-weight:400;font-size:10px">' + score + '</span>' : '') + '</span>';
+    return '<span title="' + RELEVANCE_HELP + '" style="display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:600;color:' + c.color + ';background:' + c.bg + ';border-radius:7px;padding:2px 8px;cursor:help">' +
+      c.label + ' <span style="opacity:.55;font-weight:400;font-size:10px">' + (score || 0) + '</span></span>';
   }
 
   var TAG_COLORS = {
@@ -1307,26 +1621,8 @@
       currentSort.field = field;
       currentSort.dir   = 'desc';
     }
-    applyFilters();
+    reloadFromFirstPage();
   };
-
-  function applySorting(list) {
-    var f   = currentSort.field;
-    var asc = currentSort.dir === 'asc';
-    return list.slice().sort(function (a, b) {
-      var va, vb;
-      if (f === 'startTime')    { va = a.startTime    || 0;  vb = b.startTime    || 0; }
-      else if (f === 'duration'){ va = a.duration     || 0;  vb = b.duration     || 0; }
-      else if (f === 'events')  { va = a.eventsCount  || 0;  vb = b.eventsCount  || 0; }
-      else if (f === 'pages')   { va = a.pagesVisited || 0;  vb = b.pagesVisited || 0; }
-      else if (f === 'country') { va = (a.country     || '').toLowerCase(); vb = (b.country || '').toLowerCase(); }
-      else if (f === 'relevance'){ va = a.relevanceScore || 0; vb = b.relevanceScore || 0; }
-      else { va = a.startTime || 0; vb = b.startTime || 0; }
-      if (va < vb) return asc ? -1 :  1;
-      if (va > vb) return asc ?  1 : -1;
-      return 0;
-    });
-  }
 
   function thSort(field, label, title) {
     var style = 'cursor:pointer;user-select:none;white-space:nowrap;';
@@ -1335,10 +1631,27 @@
     return '<th style="' + style + '"' + t + ' onclick="setSort(\'' + field + '\')">' + label + sortIcon(field) + '</th>';
   }
 
+  function urlPath(u) {
+    try { var x = new URL(u); return x.pathname + (x.hash && x.hash.length < 30 ? x.hash : ''); }
+    catch (e) { return String(u || '').split('?')[0]; }
+  }
+
+  function shortText(t, n) { t = t || ''; return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+
+  function sourcePill(src) {
+    if (!src) return '<span style="color:var(--muted)">—</span>';
+    var label = src.channel === src.type ? src.channel : src.channel + ' · ' + src.type;
+    return '<span class="src-pill ' + escHtml(src.type) + '" title="' + escHtml(label + (src.campaign ? ' — campagna: ' + src.campaign : '')) + '">' + escHtml(label) + '</span>' +
+      (src.campaign ? '<span class="src-camp" title="' + escHtml(src.campaign) + '">' + escHtml(src.campaign) + '</span>' : '');
+  }
+
   function renderSessions(list) {
     var container = document.getElementById('sessions-list');
     if (list.length === 0) {
-      container.innerHTML = '<div class="empty-state"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><span>Nessuna sessione registrata.<br/>Installa il tracker per iniziare.</span></div>';
+      var filtered = Object.keys(listFilters).length || (document.getElementById('search-input').value || '').trim();
+      container.innerHTML = '<div class="empty-state"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><span>' +
+        (filtered ? 'Nessuna sessione con questi filtri.<br/><a href="#" onclick="clearListFilters();return false;">Azzera i filtri</a>' : 'Nessuna sessione registrata.<br/>Installa il tracker per iniziare.') +
+        '</span></div>';
       return;
     }
 
@@ -1349,6 +1662,7 @@
       '<th title="Preferito">★</th>' +
       thSort('relevance', 'Rilevanza') +
       '<th>Landing</th>' +
+      '<th>Sorgente</th>' +
       '<th title="Ultima pagina prima di uscire">Exit page</th>' +
       thSort('country', 'Paese') +
       (showSite ? '<th>Cliente</th>' : '') +
@@ -1356,6 +1670,7 @@
       thSort('events',   'Azioni',  'Azioni registrate') +
       thSort('duration', 'Durata') +
       '<th>Dispositivo</th>' +
+      '<th>Eventi</th>' +
       '<th>Tag</th>' +
       thSort('startTime', 'Data') +
       '<th></th>';
@@ -1363,17 +1678,20 @@
     var rows = list.map(function (s) {
       var isActive   = currentSession && currentSession.id === s.id;
       var deviceIcon = DEVICE_ICONS[s.deviceType] || DEVICE_ICONS.desktop;
-      var tagHtml    = (s.tags || []).map(function (t) { var ts = tagStyle(t); return '<span class="tag-pill" style="background:' + ts.bg + ';color:' + ts.color + '">' + t + '</span>'; }).join('');
-      var liveIndicator = s.status === 'recording'
+      var tagHtml    = (s.tags || []).map(function (t) { var ts = tagStyle(t); return '<span class="tag-pill" style="background:' + ts.bg + ';color:' + ts.color + '">' + escHtml(t) + '</span>'; }).join('');
+      var liveIndicator = s.live
         ? ' <span style="color:var(--red);font-size:10px;font-weight:700;">● LIVE</span>' : '';
       var flag = countryFlag(s.country);
       var countryCell = flag
         ? '<span title="' + escHtml(s.countryName || s.country) + '" style="font-size:16px">' + flag + '</span>'
         : '<span style="color:var(--muted);font-size:11px">—</span>';
 
-      // Exit page (ultima pagina della sessione)
-      var exitPagePath  = s.exitPage || (s.pageList && s.pageList.length ? s.pageList[s.pageList.length - 1].path : '');
-      var exitPageShort = exitPagePath.length > 28 ? exitPagePath.slice(0, 26) + '…' : (exitPagePath || '—');
+      var landing  = s.landingUrl || s.url;
+      var exitPath = s.exitPage || '';
+      var bizEvents = (s.events || []).filter(function (e) { return e !== 'rage_click' && e !== 'console_error' && e !== 'uturn'; });
+      var evHtml = bizEvents.length
+        ? '<span class="ev-icons">' + bizEvents.slice(0, 6).map(function (e) { return '<span title="' + escHtml(evLabel(e)) + '">' + evIcon(e) + '</span>'; }).join('') + '</span>'
+        : '<span style="color:var(--muted)">—</span>';
 
       // Icone comportamentali nella riga
       var behaviorHints = '';
@@ -1382,24 +1700,27 @@
       if (s.uturns > 0)        behaviorHints += '<span title="' + s.uturns + ' u-turn" style="display:inline-flex;align-items:center;gap:2px;font-size:10.5px;font-weight:600;color:#3752c4;background:#dde6fb;border-radius:5px;padding:1px 5px">↩ ' + s.uturns + '</span> ';
 
       return '<tr' + (isActive ? ' class="active"' : '') + ' onclick="selectSession(\'' + s.id + '\')">' +
-        '<td onclick="event.stopPropagation()" style="width:60px;padding:5px 6px;">' +
-          '<button class="btn-play-row' + (viewedSessions.has(s.id) ? ' replay' : '') + '" onclick="playSession(\'' + s.id + '\')">' +
-            '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> ' +
-            (viewedSessions.has(s.id) ? 'Re-Play' : 'Play') +
+        '<td onclick="event.stopPropagation()" style="width:44px;padding:5px 6px;">' +
+          '<button class="btn-play-row' + (s.viewed ? ' replay' : '') + '" onclick="playSession(\'' + s.id + '\')" title="' + (s.viewed ? 'Già vista — rivedi' : 'Non ancora vista') + '">' +
+            (s.viewed
+              ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>'
+              : '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg><span class="unseen-dot"></span>') +
           '</button>' +
         '</td>' +
         '<td onclick="event.stopPropagation()" style="width:28px;padding:5px 4px;">' +
           '<button class="btn-star' + (s.starred ? ' starred' : '') + '" onclick="toggleStar(\'' + s.id + '\')" title="Segna come preferito">★</button>' +
         '</td>' +
         '<td style="padding:5px 8px">' + relevanceBadge(s.relevance, s.relevanceScore) + '</td>' +
-        '<td class="td-url" title="' + escHtml(s.url) + '">' + fmtShortUrl(s.url) + liveIndicator + '</td>' +
-        '<td class="td-url" style="color:var(--muted)" title="' + escHtml(exitPagePath) + '">' + escHtml(exitPageShort) + '</td>' +
+        '<td class="td-url" title="' + escHtml(landing) + '">' + escHtml(shortText(urlPath(landing), 36)) + liveIndicator + '</td>' +
+        '<td>' + sourcePill(s.source) + '</td>' +
+        '<td class="td-url" style="color:var(--muted)" title="' + escHtml(exitPath) + '">' + escHtml(shortText(exitPath, 30) || '—') + '</td>' +
         '<td style="text-align:center">' + countryCell + '</td>' +
         (showSite ? '<td class="td-site">' + escHtml(s.siteId || '') + '</td>' : '') +
         '<td style="color:var(--muted);text-align:center">' + (s.pagesVisited || 1) + '</td>' +
         '<td style="color:var(--muted)">' + (s.eventsCount || 0) + (behaviorHints ? ' ' + behaviorHints : '') + '</td>' +
         '<td style="color:var(--muted)">' + fmtDuration(s.duration) + '</td>' +
-        '<td>' + deviceIcon + ' <span style="color:var(--muted)">' + fmtBrowser(s.userAgent) + (s.os ? ' · ' + s.os : '') + '</span></td>' +
+        '<td>' + deviceIcon + ' <span style="color:var(--muted)">' + escHtml(s.browser || fmtBrowser(s.userAgent)) + (s.os ? ' · ' + escHtml(s.os) : '') + '</span></td>' +
+        '<td>' + evHtml + '</td>' +
         '<td class="td-tags">' + tagHtml + '</td>' +
         '<td class="td-date">' + fmtDate(s.startTime) + '</td>' +
         '<td class="td-actions" onclick="event.stopPropagation()">' +
@@ -1420,156 +1741,205 @@
       '</table>';
   }
 
-  // ── Filtri chips ───────────────────────────────────────────────────────────
-  function renderFilterChips() {
-    var devices = {};
-    var oses    = {};
-    sessions.forEach(function (s) {
-      if (s.deviceType) devices[s.deviceType] = (devices[s.deviceType] || 0) + 1;
-      if (s.os)         oses[s.os]            = (oses[s.os]            || 0) + 1;
+  // ── Stato "vista" sul server (migrazione una tantum da localStorage) ───────
+  function markViewedOnServer(s) {
+    if (!s || s.viewed) return;
+    s.viewed = true;
+    var row = sessions.find(function (x) { return x.id === s.id; });
+    if (row) row.viewed = true;
+    apiFetch(API + '/api/sessions/' + s.id, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ viewed: true }),
     });
-
-    var html = '';
-
-    // Device chips
-    Object.keys(devices).forEach(function (d) {
-      var active = activeFilters.deviceType === d ? ' active' : '';
-      var icon   = DEVICE_ICONS[d] || '';
-      html += '<button class="chip' + active + '" onclick="toggleFilter(\'deviceType\',\'' + d + '\')">' +
-        icon + ' ' + d + ' <span style="opacity:.6">(' + devices[d] + ')</span></button>';
-    });
-
-    // OS chips (solo se più di 1 OS)
-    var osKeys = Object.keys(oses);
-    if (osKeys.length > 1) {
-      osKeys.forEach(function (o) {
-        var active = activeFilters.os === o ? ' active' : '';
-        html += '<button class="chip' + active + '" onclick="toggleFilter(\'os\',\'' + o + '\')">' +
-          o + ' <span style="opacity:.6">(' + oses[o] + ')</span></button>';
-      });
-    }
-
-    document.getElementById('filter-chips').innerHTML = html;
   }
 
-  window.toggleFilter = function (key, value) {
-    if (activeFilters[key] === value) delete activeFilters[key];
-    else activeFilters[key] = value;
-    renderFilterChips();
-    applyFilters();
-  };
-
-  function applyFilters() {
-    var q        = (document.getElementById('search-input').value || '').toLowerCase();
-    var exitQ    = (document.getElementById('exit-page-input') ? document.getElementById('exit-page-input').value || '' : '').toLowerCase();
-    var filtered = sessions.filter(function (s) {
-      if (q && !s.url.toLowerCase().includes(q) && !(s.userAgent || '').toLowerCase().includes(q)) return false;
-      if (!s.eventsCount || s.eventsCount === 0) return false;
-      if (activeFilters.deviceType && s.deviceType !== activeFilters.deviceType) return false;
-      if (activeFilters.os         && s.os         !== activeFilters.os)         return false;
-      if (exitQ) {
-        var exitPage = s.exitPage || (s.pageList && s.pageList.length ? s.pageList[s.pageList.length - 1].path : '');
-        if (!exitPage || !exitPage.toLowerCase().includes(exitQ)) return false;
-      }
-      return true;
-    });
-    renderSessions(applySorting(filtered));
-  }
-
-  // ── Filtro ricerca ─────────────────────────────────────────────────────────
-  window.filterSessions = function () {
-    applyFilters();
-  };
+  (function migrateViewed() {
+    if (localStorage.getItem('sr_viewed_migrated') === '1') return;
+    var ids = Array.from(viewedSessions);
+    if (!ids.length) { localStorage.setItem('sr_viewed_migrated', '1'); return; }
+    apiFetch(API + '/api/sessions/viewed', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids: ids }),
+    }).then(function (r) {
+      if (r.ok) { localStorage.setItem('sr_viewed_migrated', '1'); loadSessions(); }
+    }).catch(function () {});
+  })();
 
   // ── Seleziona sessione ─────────────────────────────────────────────────────
   window.selectSession = function (id) {
-    currentSession = sessions.find(function (s) { return s.id === id; });
-    if (!currentSession) return;
+    apiFetch(API + '/api/sessions/' + encodeURIComponent(id))
+      .then(function (r) { if (!r.ok) throw new Error('not found'); return r.json(); })
+      .then(function (full) { openSession(full); })
+      .catch(function () { alert('Sessione non trovata: potrebbe essere stata eliminata o scaduta.'); });
+  };
 
-    // Marca come vista appena si apre la sessione
-    markViewed(id);
+  function openSession(full) {
+    currentSession = full;
+    var s = currentSession;
+    var wasViewed = s.viewed;
+    markViewedOnServer(s);
+    s.viewed = wasViewed;   // per l'intestazione: mostra lo stato prima dell'apertura
+    renderSessions(sessions);
 
-    // Aggiorna sidebar (il pulsante diventa Re-Play subito)
-    renderSessions(applySorting(sessions.filter(function (s) {
-      var q = document.getElementById('search-input').value.toLowerCase();
-      return !q || s.url.toLowerCase().includes(q);
-    })));
+    try { history.replaceState(null, '', window.location.pathname + '?session=' + s.id); } catch (e) {}
 
-    // Nascondi sidebar, mostra player
+    // Nascondi lista, mostra player
     document.querySelector('.sidebar').classList.add('hidden');
     document.getElementById('player-area').style.display    = 'flex';
     document.getElementById('no-selection').style.display  = 'none';
-    document.getElementById('player-toolbar').style.display = 'flex';
-    document.getElementById('player-wrap').style.display         = 'none';
-    document.getElementById('player-chrome-bar').style.display    = 'none';
+    document.getElementById('player-toolbar').style.display = 'block';
+    document.getElementById('player-wrap').style.display    = 'none';
+    document.getElementById('player-chrome-bar').style.display = 'none';
 
-    document.getElementById('player-url').textContent = currentSession.url;
-    var chromeUrlEl = document.getElementById('player-chrome-url');
-    if (chromeUrlEl) chromeUrlEl.textContent = currentSession.url || 'about:blank';
-    var s = currentSession;
-    var deviceIcon = DEVICE_ICONS[s.deviceType] || DEVICE_ICONS.desktop;
-    var flag = countryFlag(s.country);
-    document.getElementById('player-meta').innerHTML =
-      (s.relevance ? '<span>' + relevanceBadge(s.relevance, s.relevanceScore) + '</span>' : '') +
-      (flag ? '<span>' + flag + ' ' + (s.countryName || s.country) + '</span>' : '') +
-      '<span>' + fmtDate(s.startTime) + '</span>' +
-      '<span>Durata: ' + fmtDuration(s.duration) + '</span>' +
-      '<span>' + (s.pagesVisited || 1) + ' pagine</span>' +
-      '<span>' + deviceIcon + ' ' + (s.deviceType || 'desktop') + '</span>' +
-      '<span>' + fmtBrowser(s.userAgent) + '</span>' +
-      (s.os          ? '<span>' + s.os + '</span>'            : '') +
-      (s.language    ? '<span>🌐 ' + s.language + '</span>'  : '') +
-      (s.rageClicks  ? '<span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#b8471f;background:#fbdad0;border-radius:6px;padding:2px 7px">😠 ' + s.rageClicks + ' rage click</span>' : '') +
-      (s.consoleErrors ? '<span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#92660a;background:#fbe6a8;border-radius:6px;padding:2px 7px">⚠ ' + s.consoleErrors + ' errori JS</span>' : '') +
-      (s.uturns      ? '<span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#3752c4;background:#dde6fb;border-radius:6px;padding:2px 7px">↩ ' + s.uturns + ' u-turn</span>' : '') +
-      '<span>' + (s.eventsCount || 0) + ' eventi</span>';
+    var landing = s.landingUrl || s.url || '';
+    setPlayerUrl(landing);
+    renderParams(landing);
+    renderPlayerMeta(s, null);
+    renderEventsPanel(s);
+    loadNeighbors(s.id);
 
-    // Errori JS — mostra lista con timestamp cliccabili
-    var errorsRow  = document.getElementById('js-errors-row');
-    var errorsList = document.getElementById('js-errors-list');
-    var errMarkers = (s.markers || []).filter(function (m) { return m.type === 'console_error'; });
-    if (errMarkers.length > 0) {
-      errorsRow.style.display = 'flex';
-      errorsList.innerHTML = errMarkers.map(function (m) {
-        var ts     = fmtTime(m.t || 0);
-        var src    = m.source === 'console.error' ? 'console.error'
-                   : m.source === 'promise'       ? 'Promise'
-                   : m.source === 'uncaught'      ? 'Uncaught'
-                   : 'JS';
-        var msg    = (m.msg || 'Errore JS').substring(0, 120) + ((m.msg || '').length > 120 ? '…' : '');
-        var loc    = m.loc ? ' · ' + m.loc : '';
-        var srcBadge = '<span style="opacity:.5;font-size:10px;margin-right:4px;text-transform:uppercase;letter-spacing:.4px">[' + src + ']</span>';
-        var locBadge = loc ? '<span style="opacity:.45;font-size:10px;margin-left:4px;">' + escHtml(loc) + '</span>' : '';
-        return '<button onclick="seekReplay(' + (m.t || 0) + ')" title="' + escHtml(m.msg || '') + '" ' +
-          'style="background:rgba(240,168,48,.1);border:1px solid rgba(240,168,48,.25);border-radius:4px;' +
-          'color:#f0a830;font-size:11px;padding:3px 8px;cursor:pointer;text-align:left;max-width:100%;">' +
-          '<span style="opacity:.55;margin-right:5px;">' + ts + '</span>' +
-          srcBadge + escHtml(msg) + locBadge +
-          '</button>';
-      }).join('');
-    } else {
-      errorsRow.style.display = 'none';
-      errorsList.innerHTML = '';
-    }
-
-    // Populate tag picker
-    var sessionTags = currentSession.tags || [];
+    var sessionTags = s.tags || [];
     TAGS_LIST.forEach(function (t, i) {
       var btn = document.getElementById('tpick-' + i);
       if (btn) btn.classList.toggle('active', sessionTags.indexOf(t) !== -1);
     });
-
-    // Populate note
     var noteInput = document.getElementById('session-note-input');
-    if (noteInput) noteInput.value = currentSession.note || '';
+    if (noteInput) noteInput.value = s.note || '';
 
-    // Reset player precedente
-    if (player) { try { player.pause(); } catch(e){} player = null; }
+    if (player) { try { player.pause(); } catch (e) {} player = null; }
     clearInterval(replayState.timer);
     document.getElementById('rrweb-player-container').innerHTML = '';
-
-    // Avvia il replay automaticamente
     setTimeout(function () { startReplay(); }, 50);
+  }
+
+  // Titolo: path della pagina corrente; URL completo nel tooltip e nel bottone copia
+  var currentFullUrl = '';
+  function setPlayerUrl(u) {
+    currentFullUrl = u || '';
+    var el = document.getElementById('player-url');
+    if (!el) return;
+    var path = urlPath(u) || '/';
+    if (el.textContent !== path) el.textContent = path;
+    el.title = u || '';
+  }
+
+  window.copyCurrentUrl = function () {
+    if (!currentFullUrl) return;
+    navigator.clipboard.writeText(currentFullUrl).then(function () {
+      var toast = document.getElementById('share-toast');
+      toast.textContent = '🔗 URL copiato negli appunti';
+      toast.classList.add('show');
+      setTimeout(function () { toast.classList.remove('show'); toast.textContent = '🔗 Link copiato negli appunti!'; }, 2000);
+    }).catch(function () { window.prompt('Copia l\'URL:', currentFullUrl); });
+  };
+
+  function renderParams(u) {
+    var btn = document.getElementById('btn-params');
+    var box = document.getElementById('player-params');
+    var params = [];
+    try { new URL(u).searchParams.forEach(function (v, k) { params.push([k, v]); }); } catch (e) {}
+    box.style.display = 'none';
+    if (!params.length) { btn.style.display = 'none'; box.innerHTML = ''; return; }
+    btn.style.display = 'inline-flex';
+    btn.textContent = 'Parametri (' + params.length + ')';
+    box.innerHTML = params.map(function (p) {
+      return '<code title="' + escHtml(p[0] + '=' + p[1]) + '"><b>' + escHtml(p[0]) + '</b>=' + escHtml(shortText(p[1], 60)) + '</code>';
+    }).join('');
+  }
+
+  window.toggleParams = function () {
+    var box = document.getElementById('player-params');
+    box.style.display = box.style.display === 'none' ? 'flex' : 'none';
+  };
+
+  function renderPlayerMeta(s, replayDuration) {
+    var deviceIcon = DEVICE_ICONS[s.deviceType] || DEVICE_ICONS.desktop;
+    var flag  = countryFlag(s.country);
+    var pages = s.pagesVisited || 1;
+    var dur   = s.duration || replayDuration;
+    var src   = s.source;
+    var bl    = (s.language || '').split('-')[0].toLowerCase();
+    var sl    = (s.siteLang || '').split('-')[0].toLowerCase();
+    var langHtml = '';
+    if (bl || sl) {
+      var mismatch = bl && sl && bl !== sl;
+      langHtml = '<span' + (mismatch ? ' class="meta-pill" style="background:#fbe6a8;color:#92660a"' : '') +
+        ' title="Lingua del browser: ' + escHtml(s.language || 'n/d') + ' · Lingua del sito: ' + escHtml(s.siteLang || 'non rilevata') + '">' +
+        '🌐 Browser ' + escHtml(bl || '?') + ' · Sito ' + escHtml(sl || '?') + (mismatch ? ' ⚠' : '') + '</span>';
+    }
+    document.getElementById('player-meta').innerHTML =
+      '<span>' + relevanceBadge(s.relevance, s.relevanceScore) + '</span>' +
+      (src ? '<span>' + sourcePill(src).replace('class="src-camp"', 'class="src-camp" style="display:inline;margin-left:4px"') + '</span>' : '') +
+      (flag ? '<span>' + flag + ' ' + escHtml(s.countryName || s.country) + '</span>' : '') +
+      '<span>' + fmtDate(s.startTime) + '</span>' +
+      '<span>Durata: ' + fmtDuration(dur) + '</span>' +
+      '<span>' + pages + (pages === 1 ? ' pagina' : ' pagine') + '</span>' +
+      '<span>' + deviceIcon + ' ' + escHtml(s.deviceType || 'desktop') + '</span>' +
+      '<span>' + escHtml(s.browser || fmtBrowser(s.userAgent)) + (s.os ? ' · ' + escHtml(s.os) : '') + '</span>' +
+      langHtml +
+      (s.rageClicks  ? '<span class="meta-pill" style="color:#b8471f;background:#fbdad0">😠 ' + s.rageClicks + ' rage click</span>' : '') +
+      (s.consoleErrors ? '<span class="meta-pill" style="color:#92660a;background:#fbe6a8">⚠ ' + s.consoleErrors + (s.consoleErrors === 1 ? ' errore JS' : ' errori JS') + '</span>' : '') +
+      (s.uturns      ? '<span class="meta-pill" style="color:#3752c4;background:#dde6fb">↩ ' + s.uturns + ' u-turn</span>' : '') +
+      '<span>' + (s.eventsCount || 0) + ' azioni</span>';
+  }
+
+  // Pannello eventi: errori, frustrazione, navigazione e business, cliccabili
+  function markerLabel(m) {
+    if (m.type === 'console_error') return '⚠ ' + (m.msg || 'Errore JS');
+    if (m.type === 'rage_click')    return '😠 Rage click';
+    if (m.type === 'uturn')         return '↩ U-turn → ' + (m.to || '');
+    if (m.type === 'page_change')   return '📄 ' + (m.path || '');
+    if (m.type === 'form_submit')   return '📝 Invio form' + (m.form ? ' ' + m.form : '');
+    if (m.type && m.type.indexOf('custom_') === 0) {
+      var n = m.type.slice(7);
+      var extra = m.term ? ' "' + m.term + '"' : m.value !== undefined ? ' ' + m.value + (m.currency ? ' ' + m.currency : '') : m.item ? ' ' + m.item : '';
+      return evIcon(n) + ' ' + evLabel(n) + extra;
+    }
+    return m.type;
+  }
+
+  function renderEventsPanel(s) {
+    var row  = document.getElementById('js-errors-row');
+    var list = document.getElementById('js-errors-list');
+    var ms = (s.markers || []).filter(function (m) { return m && m.type && m.t !== undefined; })
+      .sort(function (a, b) { return a.t - b.t; });
+    if (!ms.length) { row.style.display = 'none'; list.innerHTML = ''; return; }
+    row.style.display = 'flex';
+    list.innerHTML = ms.slice(0, 300).map(function (m) {
+      var color = MARKER_COLORS[m.type] || (m.type.indexOf('custom_') === 0 ? MARKER_COLORS.business : '#7a7f9a');
+      var lbl = markerLabel(m);
+      return '<button class="ev-btn" onclick="seekReplay(' + (m.t || 0) + ')" title="' + escHtml(lbl + (m.loc ? ' · ' + m.loc : '')) + '" style="border-left:3px solid ' + color + '">' +
+        '<span class="t">' + fmtTime(m.t || 0) + '</span><span class="lbl">' + escHtml(shortText(lbl, 70)) + '</span></button>';
+    }).join('');
+  }
+
+  // Precedente / successiva con gli stessi filtri e ordinamento della lista
+  var neighbors = { prev: null, next: null };
+  function loadNeighbors(id) {
+    neighbors = { prev: null, next: null };
+    updateNeighborButtons(-1, 0);
+    apiFetch(API + '/api/sessions/' + encodeURIComponent(id) + '/neighbors?' + buildQuery().toString())
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!currentSession || currentSession.id !== id) return;
+        neighbors = d;
+        updateNeighborButtons(d.index, d.total);
+      }).catch(function () {});
+  }
+
+  function updateNeighborButtons(index, total) {
+    var prev = document.getElementById('btn-prev'), next = document.getElementById('btn-next');
+    if (prev) prev.disabled = !neighbors.prev;
+    if (next) next.disabled = !neighbors.next;
+    var pos = document.getElementById('player-nav-pos');
+    if (pos) pos.textContent = index >= 0 ? (index + 1).toLocaleString('it-IT') + ' / ' + total.toLocaleString('it-IT') : '';
+  }
+
+  window.gotoNeighbor = function (dir) {
+    var id = neighbors[dir];
+    if (id) selectSession(id);
   };
 
   // ── Avvia replay ───────────────────────────────────────────────────────────
@@ -1594,6 +1964,7 @@
     frameEl.style.width     = fw + 'px';
     frameEl.style.height    = fh + 'px';
     innerEl.style.transform = 'scale(' + s + ')';
+    replayState.scale = s;
     // Aggiorna bottoni zoom
     [0.5, 0.75, 1].forEach(function (z) {
       var btn = document.getElementById('zoom-btn-' + (z * 100));
@@ -1616,6 +1987,8 @@
     click:         '#06b6d4',  // ciano — click utente
     scroll:        '#4caf7d',  // verde — scroll
     input:         '#f0a830',  // giallo — digitazione
+    form_submit:   '#0d9488',  // verde acqua — invio form
+    business:      '#16a34a',  // verde — eventi di business (carrello, acquisto, ricerca…)
     // Tag applicati manualmente
     'tag_🐞 Bug':          '#e05252',
     'tag_⚠️ UI/UX':        '#f0a830',
@@ -1676,9 +2049,10 @@
     allMarkers.forEach(function (m) {
       if (m.t === undefined || m.t === null) return;
       var pct   = Math.min(99.5, (m.t / duration) * 100);
-      var color = MARKER_COLORS[m.type] || '#7a7f9a';
+      var isBiz = m.type && (m.type.indexOf('custom_') === 0 || m.type === 'form_submit');
+      var color = MARKER_COLORS[m.type] || (isBiz ? MARKER_COLORS.business : '#7a7f9a');
       var isTag    = m.type && m.type.indexOf('tag_') === 0;
-      var isHeavy  = (m.type === 'rage_click' || m.type === 'console_error' || m.type === 'uturn' || m.type === 'page_change');
+      var isHeavy  = isBiz || (m.type === 'rage_click' || m.type === 'console_error' || m.type === 'uturn' || m.type === 'page_change');
       var isScroll = m.type === 'scroll';
       var label = m.type === 'rage_click'    ? '😠 Rage click' :
                   m.type === 'console_error' ? '⚠ Errore JS: ' + (m.msg || '') :
@@ -1688,7 +2062,7 @@
                   m.type === 'scroll'        ? '↕ Scroll' :
                   m.type === 'input'         ? '⌨ Input' :
                   isTag                      ? m.tag :
-                  m.type.replace('custom_','') + ': ' + JSON.stringify(m);
+                  markerLabel(m);
 
       var el = document.createElement('div');
       el.title = label;
@@ -1717,15 +2091,10 @@
           'border-radius:2px;';
       }
 
+      el.style.pointerEvents = 'auto';
       el.onclick = function (e) {
         e.stopPropagation();
-        if (player && replayState.duration) {
-          var ms = Math.round((pct / 100) * replayState.duration);
-          player.play(ms);
-          replayState.current = ms;
-          replayState.playing = true;
-          updateProgressBar();
-        }
+        playFrom(m.t || 0);
       };
       wrap.appendChild(el);
     });
@@ -1742,43 +2111,127 @@
     if (time)  time.textContent   = fmtTime(replayState.current) + ' / ' + fmtTime(replayState.duration);
   }
 
+  var ICON_PLAY  = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
+  var ICON_PAUSE = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+
+  function setPlayButton(state) {
+    var btn = document.getElementById('btn-toggle-play');
+    if (!btn) return;
+    btn.innerHTML = state === 'playing' ? ICON_PAUSE + ' Pausa'
+                  : state === 'ended'   ? ICON_PLAY + ' Rivedi'
+                  : ICON_PLAY + ' Play';
+  }
+
+  // Riproduce da un punto preciso (ms dall'inizio) e riattiva il timer
+  function playFrom(ms) {
+    if (!player) return;
+    ms = Math.max(0, Math.min(ms, replayState.duration || ms));
+    replayState.current = ms;
+    replayState.playing = true;
+    replayState.ended   = false;
+    replayState.clickIdx = (replayState.rrClicks || []).findIndex(function (c) { return c.t >= ms; });
+    if (replayState.clickIdx < 0) replayState.clickIdx = (replayState.rrClicks || []).length;
+    player.play(ms);
+    startReplayTimer();
+    updateProgressBar();
+    setPlayButton('playing');
+  }
+
+  function pauseReplay() {
+    if (!player) return;
+    replayState.current = player.getCurrentTime ? player.getCurrentTime() : replayState.current;
+    player.pause();
+    replayState.playing = false;
+    updateProgressBar();
+    setPlayButton('paused');
+  }
+
   window.seekTo = function (e) {
     if (!player || !replayState.duration) return;
     var bar  = document.getElementById('replay-progress');
     var rect = bar.getBoundingClientRect();
     var pct  = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    var ms   = Math.round(pct * replayState.duration);
-    replayState.current = ms;
-    replayState.playing = true;
-    updateProgressBar();
-    player.play(ms);
-    var btn = document.getElementById('btn-toggle-play');
-    if (btn) btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> Pausa';
+    playFrom(Math.round(pct * replayState.duration));
   };
 
   window.seekReplay = function (ms) {
-    if (!player) { startReplay(ms); return; }
-    try { player.goto(ms); player.play(); replayState.playing = true; replayState.current = ms; } catch(e) {}
+    if (!player) return;
+    playFrom(ms);
+    var wrap = document.getElementById('player-wrap');
+    if (wrap) wrap.scrollTop = 0;
   };
 
   window.togglePlayPause = function () {
     if (!player) return;
-    var btn = document.getElementById('btn-toggle-play');
-    if (replayState.playing) {
-      player.pause();
-      replayState.playing = false;
-      btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> Play';
-    } else {
-      player.play();
-      replayState.playing = true;
-      btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> Pausa';
-    }
+    if (replayState.playing) pauseReplay();
+    else if (replayState.ended || replayState.current >= replayState.duration - 50) playFrom(0);
+    else playFrom(replayState.current);   // riprende dal punto di pausa
   };
+
+  window.skipBy = function (deltaMs) {
+    if (!player) return;
+    var cur = player.getCurrentTime ? player.getCurrentTime() : replayState.current;
+    var wasPlaying = replayState.playing;
+    playFrom(cur + deltaMs);
+    if (!wasPlaying) pauseReplay();
+  };
+
+  window.toggleSkipInactive = function (on) {
+    localStorage.setItem('sr_skip_inactive', on ? '1' : '0');
+    if (player) player.setConfig({ skipInactive: on });
+  };
+
+  // Scorciatoie: spazio = play/pausa, ← → = ±5 s
+  document.addEventListener('keydown', function (e) {
+    if (!player || !currentSession) return;
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'Space')      { e.preventDefault(); togglePlayPause(); }
+    else if (e.key === 'ArrowLeft')  { e.preventDefault(); skipBy(-5000); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); skipBy(5000); }
+  });
 
   window.changeSpeed = function (sel) {
     if (!player) return;
     player.setConfig({ speed: parseFloat(sel.value) });
   };
+
+  // Aggiorna progress, ripple dei click e URL corrente ogni 200ms
+  function startReplayTimer() {
+    clearInterval(replayState.timer);
+    replayState.timer = setInterval(function () {
+      if (!player || !replayState.playing || !currentSession) return;
+      replayState.current = player.getCurrentTime ? player.getCurrentTime() : (replayState.current + 200);
+      updateProgressBar();
+
+      var sc  = replayState.scale || 1;
+      var ov  = replayState.clickOverlay;
+      var cks = replayState.rrClicks || [];
+      var idx = replayState.clickIdx || 0;
+      while (idx < cks.length && cks[idx].t <= replayState.current) {
+        if (ov && replayState.current - cks[idx].t < 1000) {
+          var rip = document.createElement('div');
+          rip.className = 'sr-click-ripple';
+          rip.style.left = Math.round(cks[idx].x * sc) + 'px';
+          rip.style.top  = Math.round(cks[idx].y * sc) + 'px';
+          ov.appendChild(rip);
+          setTimeout(function (r) { if (r.parentNode) r.parentNode.removeChild(r); }, 600, rip);
+        }
+        idx++;
+      }
+      replayState.clickIdx = idx;
+
+      var landing = currentSession.landingUrl || currentSession.url || '';
+      var pms = replayState.pageMarkers || [];
+      var curPage = landing;
+      for (var pi = 0; pi < pms.length; pi++) {
+        if (pms[pi].t <= replayState.current) {
+          try { curPage = new URL(pms[pi].path, landing).href; } catch (e) { curPage = pms[pi].path || curPage; }
+        } else break;
+      }
+      if (curPage !== currentFullUrl) setPlayerUrl(curPage);
+    }, 200);
+  }
 
   window.startReplay = function () {
     if (!currentSession) return;
@@ -1793,13 +2246,14 @@
         btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> Play';
 
 
-        if (!events || events.length === 0) {
-          alert('Nessun evento registrato per questa sessione.');
+        if (!events || events.length < 2 || !events.some(function (e) { return e.type === 2; })) {
+          document.getElementById('player-wrap').style.display = 'flex';
+          document.getElementById('rrweb-player-container').innerHTML =
+            '<div class="empty-state" style="padding:60px 20px"><span>Registrazione non disponibile per questa sessione:<br/>il file degli eventi è vuoto o incompleto.</span></div>';
           return;
         }
 
         document.getElementById('player-wrap').style.display = 'flex';
-        document.getElementById('player-chrome-bar').style.display = 'flex';
 
         var container = document.getElementById('rrweb-player-container');
         container.innerHTML = '';
@@ -1895,10 +2349,13 @@
           // Controlli
           var ctrlEl = document.createElement('div');
           ctrlEl.className = 'replay-controls';
+          var skipOn = localStorage.getItem('sr_skip_inactive') !== '0';
           ctrlEl.innerHTML =
-            '<button class="player-btn" id="btn-toggle-play" onclick="togglePlayPause()" style="padding:6px 14px;font-size:12px;">' +
-              '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> Pausa' +
+            '<button class="player-btn" id="btn-toggle-play" onclick="togglePlayPause()" style="padding:6px 14px;font-size:12px;" title="Play/Pausa (barra spaziatrice)">' +
+              ICON_PAUSE + ' Pausa' +
             '</button>' +
+            '<button class="icon-btn" onclick="skipBy(-5000)" title="Indietro 5 s (←)">−5s</button>' +
+            '<button class="icon-btn" onclick="skipBy(5000)" title="Avanti 5 s (→)">+5s</button>' +
             '<div class="replay-progress" id="replay-progress" onclick="seekTo(event)" title="Clicca per saltare al punto">' +
               '<div class="replay-progress-fill" id="replay-fill"></div>' +
               '<div class="replay-progress-thumb" id="replay-thumb"></div>' +
@@ -1910,11 +2367,23 @@
               '<option value="1" selected>1×</option>' +
               '<option value="2">2×</option>' +
               '<option value="4">4×</option>' +
+              '<option value="8">8×</option>' +
             '</select>' +
+            '<label class="replay-check" title="Salta automaticamente i momenti senza attività"><input type="checkbox"' + (skipOn ? ' checked' : '') + ' onchange="toggleSkipInactive(this.checked)"> Salta pause</label>' +
             '<div class="replay-zoom-btns">' +
               '<button id="zoom-btn-50"  class="zoom-btn' + (replayZoom === 0.5  ? ' active' : '') + '" onclick="setReplayZoom(0.5)"  title="Zoom 50%">50%</button>'  +
               '<button id="zoom-btn-75"  class="zoom-btn' + (replayZoom === 0.75 ? ' active' : '') + '" onclick="setReplayZoom(0.75)" title="Zoom 75%">75%</button>'  +
               '<button id="zoom-btn-100" class="zoom-btn' + (replayZoom === 1    ? ' active' : '') + '" onclick="setReplayZoom(1)"    title="Zoom 100%">100%</button>' +
+            '</div>' +
+            '<div class="replay-legend">' +
+              '<span><i style="background:' + MARKER_COLORS.page_change + '"></i>Cambio pagina</span>' +
+              '<span><i style="background:' + MARKER_COLORS.business + '"></i>Evento business</span>' +
+              '<span><i style="background:' + MARKER_COLORS.rage_click + '"></i>Rage click</span>' +
+              '<span><i style="background:' + MARKER_COLORS.console_error + '"></i>Errore JS / input</span>' +
+              '<span><i style="background:' + MARKER_COLORS.uturn + '"></i>U-turn</span>' +
+              '<span><i style="background:' + MARKER_COLORS.click + '"></i>Click</span>' +
+              '<span><i style="background:' + MARKER_COLORS.scroll + '"></i>Scroll</span>' +
+              '<span style="margin-left:auto">Spazio: play/pausa · ← →: ±5 s</span>' +
             '</div>';
           container.appendChild(ctrlEl);
 
@@ -1922,7 +2391,8 @@
           player = new rrweb.Replayer(events, {
             root:      innerEl,
             speed:     1,
-            mouseTail: true,
+            mouseTail: false,
+            skipInactive: skipOn,
           });
 
           // rrweb sets iframe display:none in setupDom(); force it visible before
@@ -1938,8 +2408,10 @@
           var meta = player.getMetaData();
           replayState.duration = meta.totalTime;
           replayState.playing  = true;
+          replayState.ended    = false;
           replayState.current  = 0;
           updateProgressBar();
+          if (!currentSession.duration) renderPlayerMeta(currentSession, meta.totalTime);
 
           // Render marker comportamentali + click/scroll/input sulla progress bar
           sessionMarkers = currentSession.markers || [];
@@ -1970,58 +2442,16 @@
             .filter(function (m) { return m.type === 'page_change'; })
             .sort(function (a, b) { return a.t - b.t; });
 
-          player.play();
-
-          // Aggiorna progress ogni 200ms
-          replayState.timer = setInterval(function () {
-            if (!player || !replayState.playing) return;
-            replayState.current = player.getCurrentTime ? player.getCurrentTime() : (replayState.current + 200);
-            updateProgressBar();
-
-            // ── Ripple click ────────────────────────────────────────────────
-            var sc  = replayState.scale || 1;
-            var ov  = replayState.clickOverlay;
-            var cks = replayState.rrClicks || [];
-            var idx = replayState.clickIdx || 0;
-            while (idx < cks.length && cks[idx].t <= replayState.current) {
-              if (ov) {
-                var rip = document.createElement('div');
-                rip.className = 'sr-click-ripple';
-                rip.style.left = Math.round(cks[idx].x * sc) + 'px';
-                rip.style.top  = Math.round(cks[idx].y * sc) + 'px';
-                ov.appendChild(rip);
-                setTimeout(function (r) { if (r.parentNode) r.parentNode.removeChild(r); }, 600, rip);
-              }
-              idx++;
-            }
-            replayState.clickIdx = idx;
-
-            // ── URL segue la navigazione ────────────────────────────────────
-            var pms = replayState.pageMarkers || [];
-            var curPage = currentSession.url || '';
-            for (var pi = 0; pi < pms.length; pi++) {
-              if (pms[pi].t <= replayState.current) curPage = pms[pi].path || curPage;
-              else break;
-            }
-            var urlEl = document.getElementById('player-url');
-            if (urlEl && urlEl.textContent !== curPage) urlEl.textContent = curPage;
-            var chromeEl = document.getElementById('player-chrome-url');
-            if (chromeEl && chromeEl.textContent !== curPage) chromeEl.textContent = curPage;
-
-            if (replayState.current >= replayState.duration) {
-              clearInterval(replayState.timer);
-              replayState.playing = false;
-              var tb = document.getElementById('btn-toggle-play');
-              if (tb) tb.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> Replay';
-            }
-          }, 200);
-
           player.on('finish', function () {
             clearInterval(replayState.timer);
             replayState.playing = false;
-            var tb = document.getElementById('btn-toggle-play');
-            if (tb) tb.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> Replay';
+            replayState.ended   = true;
+            replayState.current = replayState.duration;
+            updateProgressBar();
+            setPlayButton('ended');
           });
+
+          playFrom(0);
           } catch(e) { console.error('[SR] ERRORE init replay:', e); }
         }, 0); // fine setTimeout reflow
       })
@@ -2051,7 +2481,8 @@
     });
     var noteInput = document.getElementById('session-note-input');
     if (noteInput) noteInput.value = '';
-    applyFilters();
+    try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
+    loadSessions();
   };
 
   // ── Elimina sessione (doppia conferma) ────────────────────────────────────
@@ -2141,23 +2572,33 @@
     var from = document.getElementById('range-from').value;
     var to   = document.getElementById('range-to').value;
     if (!from || !to) { document.getElementById('delete-range-preview').textContent = ''; return; }
-    var fromTs = dateToLocalTs(from, false);
-    var toTs   = dateToLocalTs(to,   true);
-    var count  = sessions.filter(function (s) {
-      return s.siteId === currentClient.siteId &&
-             s.startTime >= fromTs && s.startTime <= toTs;
-    }).length;
     var el = document.getElementById('delete-range-preview');
-    el.textContent = count > 0
-      ? count + ' sessione' + (count !== 1 ? 'i' : '') + ' verranno eliminate.'
-      : 'Nessuna sessione in questo intervallo.';
-    el.style.color = count > 0 ? '#e05252' : 'var(--muted)';
+    el.textContent = 'Conteggio…';
+    el.style.color = 'var(--muted)';
+    countInRange(from, to).then(function (count) {
+      el.textContent = count === 1 ? '1 sessione verrà eliminata.'
+        : count > 0 ? count.toLocaleString('it-IT') + ' sessioni verranno eliminate.'
+        : 'Nessuna sessione in questo intervallo.';
+      el.style.color = count > 0 ? '#e05252' : 'var(--muted)';
+    });
+  }
+
+  function countInRange(from, to) {
+    var p = new URLSearchParams({
+      siteId: currentClient.siteId, from: dateToLocalTs(from, false), to: dateToLocalTs(to, true),
+      pageSize: 1, facets: 0,
+    });
+    return apiFetch(API + '/api/sessions?' + p.toString())
+      .then(function (r) { return r.json(); })
+      .then(function (d) { return d.total || 0; })
+      .catch(function () { return 0; });
   }
 
   document.getElementById('range-from').addEventListener('change', updateRangePreview);
   document.getElementById('range-to').addEventListener('change',   updateRangePreview);
 
   // Converte 'YYYY-MM-DD' in timestamp locale (inizio/fine giornata)
+  window.dateToLocalTs = dateToLocalTs;
   function dateToLocalTs(dateStr, endOfDay) {
     if (!dateStr) return endOfDay ? Date.now() : 0;
     var parts = dateStr.split('-');
@@ -2175,10 +2616,7 @@
     var fromTs = dateToLocalTs(from, false);
     var toTs   = dateToLocalTs(to,   true);
     if (fromTs > toTs) { alert('La data di inizio deve essere precedente alla data di fine.'); return; }
-    var count = sessions.filter(function (s) {
-      return s.siteId === currentClient.siteId &&
-             s.startTime >= fromTs && s.startTime <= toTs;
-    }).length;
+    countInRange(from, to).then(function (count) {
     if (count === 0) { alert('Nessuna sessione in questo intervallo.'); return; }
     if (!confirm('Eliminare ' + count + ' sessioni di "' + currentClient.name + '" dal ' + from + ' al ' + to + '?\nQuesta azione non è reversibile.')) return;
     document.getElementById('delete-range-modal').classList.add('hidden');
@@ -2186,11 +2624,12 @@
       method:  'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body:    JSON.stringify({ siteId: currentClient.siteId, from: fromTs, to: toTs }),
-    }).then(function (data) {
+    }).then(function (r) { return r.json(); }).then(function (data) {
       loadSessions();
       if (data && data.deleted !== undefined) {
         alert(data.deleted + ' sessioni eliminate.');
       }
+    });
     });
   };
 
@@ -2344,48 +2783,27 @@
 
   // ── Statistiche ────────────────────────────────────────────────────────────
   function renderStats() {
-    // Fetch tutte le sessioni (non filtrate per cliente) per le stats globali del cliente selezionato
-    var url = API + '/api/sessions';
+    var url = API + '/api/stats';
     if (currentClient) url += '?siteId=' + encodeURIComponent(currentClient.siteId);
-    apiFetch(url).then(function (r) { return r.json(); }).then(function (all) {
+    apiFetch(url).then(function (r) { return r.json(); }).then(function (st) {
       var panel = document.getElementById('stats-panel');
-      if (!all.length) {
+      if (!st.total) {
         panel.innerHTML = '<div class="empty-state"><span>Nessuna sessione da analizzare.</span></div>';
         return;
       }
-
-      // Calcoli
-      var today     = new Date().toDateString();
-      var week      = Date.now() - 7 * 86400000;
-      var todayCnt  = all.filter(function (s) { return new Date(s.startTime).toDateString() === today; }).length;
-      var weekCnt   = all.filter(function (s) { return s.startTime > week; }).length;
-      var completed = all.filter(function (s) { return s.duration; });
-      var avgDur    = completed.length ? Math.round(completed.reduce(function (a, s) { return a + s.duration; }, 0) / completed.length / 1000) : 0;
-      var totalEvts = all.reduce(function (a, s) { return a + (s.eventsCount || 0); }, 0);
-
-      // Raggruppamenti
-      function groupBy(key, fn) {
-        var m = {};
-        all.forEach(function (s) { var v = fn ? fn(s) : (s[key] || 'Unknown'); m[v] = (m[v] || 0) + 1; });
-        return Object.entries(m).sort(function (a, b) { return b[1] - a[1]; });
-      }
-      var devices  = groupBy('deviceType');
-      var browsers = groupBy('browser', function (s) { return fmtBrowser(s.userAgent); });
-      var oses     = groupBy('os');
-      var langs    = groupBy('language', function (s) { return (s.language || '').split('-')[0] || 'n/d'; });
-
-      // Top 5 pagine
-      var pages = {};
-      all.forEach(function (s) {
-        try { var k = new URL(s.url).pathname; pages[k] = (pages[k] || 0) + 1; }
-        catch (e) { pages[s.url] = (pages[s.url] || 0) + 1; }
-      });
-      var topPages = Object.entries(pages).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
-
-      // Attività per ora (0-23)
-      var hours = new Array(24).fill(0);
-      all.forEach(function (s) { hours[new Date(s.startTime).getHours()]++; });
-      var maxH = Math.max.apply(null, hours) || 1;
+      var all       = { length: st.total };
+      var todayCnt  = st.today;
+      var weekCnt   = st.week;
+      var avgDur    = Math.round((st.avgDuration || 0) / 1000);
+      var totalEvts = st.totalEvents || 0;
+      var devices   = st.devices  || [];
+      var browsers  = st.browsers || [];
+      var oses      = st.oses     || [];
+      var langs     = st.langs    || [];
+      var sources   = st.sources  || [];
+      var topPages  = st.topPages || [];
+      var hours     = st.hours    || new Array(24).fill(0);
+      var maxH      = Math.max.apply(null, hours) || 1;
 
       // Device colors
       var DCOLS = { desktop: '#5b6af0', mobile: '#f06b5b', tablet: '#4caf7d' };
@@ -2397,7 +2815,7 @@
           var pct = Math.round(g[1] / max * 100);
           var col = colors[g[0]] || colors[i] || '#5b6af0';
           return '<div class="bar-row">' +
-            '<span class="bar-label" title="' + g[0] + '">' + g[0] + '</span>' +
+            '<span class="bar-label" title="' + escHtml(g[0]) + '">' + escHtml(g[0]) + '</span>' +
             '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;background:' + col + '"></div></div>' +
             '<span class="bar-count">' + g[1] + '</span>' +
           '</div>';
@@ -2442,6 +2860,12 @@
           '<div style="display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:3px;"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>' +
         '</div>' +
 
+        // Sorgenti
+        '<div class="stat-block">' +
+          '<div class="stat-block-title">Sorgenti di traffico</div>' +
+          barRows(sources, BCOLS) +
+        '</div>' +
+
         // Device
         '<div class="stat-block">' +
           '<div class="stat-block-title">Dispositivi</div>' +
@@ -2463,16 +2887,17 @@
         // Lingue
         (langs.length > 1 ?
           '<div class="stat-block">' +
-            '<div class="stat-block-title">Lingue</div>' +
+            '<div class="stat-block-title">Lingue del browser</div>' +
             barRows(langs, BCOLS) +
+            (st.langMismatch ? '<div style="font-size:11px;color:#92660a;margin-top:6px;">⚠ ' + st.langMismatch + ' sessioni con lingua del browser diversa da quella del sito</div>' : '') +
           '</div>' : '') +
 
         // Top pages
         '<div class="stat-block">' +
-          '<div class="stat-block-title">Pagine più visitate</div>' +
+          '<div class="stat-block-title">Landing page più frequenti</div>' +
           topPages.map(function (p) {
             return '<div class="top-pages-row">' +
-              '<span class="top-pages-url" title="' + p[0] + '">' + p[0] + '</span>' +
+              '<span class="top-pages-url" title="' + escHtml(p[0]) + '">' + escHtml(p[0]) + '</span>' +
               '<span class="top-pages-count">' + p[1] + '</span>' +
             '</div>';
           }).join('') +
