@@ -27,7 +27,8 @@ try { (function () {
   var FLUSH_BATCH    = cfg.flushBatch   || 50;
   var SAMPLE_RATE    = cfg.sampleRate    !== undefined ? parseFloat(cfg.sampleRate)    : 1.0;
   var COOLDOWN_HOURS = cfg.cooldownHours !== undefined ? parseFloat(cfg.cooldownHours) : 0;
-  var MAX_EVENTS     = 8000;   // cap eventi totali per sessione
+  var MAX_EVENTS     = 15000;  // cap eventi per pagina (il server applica anche un tetto per sessione)
+  var emittedCount   = 0;
   var IDLE_TIMEOUT   = 30 * 60 * 1000; // 30 min inattività = chiudi sessione
 
   // ── Session ID persistente per navigazioni multi-pagina (stesso tab) ────────
@@ -260,8 +261,18 @@ try { (function () {
         headers:   { 'Content-Type': 'application/json' },
         body:      json,
         keepalive: !!keepalive,
-      }).catch(function () {});
+      }).then(function (r) { return r.json(); })
+        .then(function (d) { if (d && d.reason === 'session_limit') stopForLimit(); })
+        .catch(function () {});
     } catch (e) {}
+  }
+
+  // Tetto della sessione raggiunto: smette di registrare in questo tab
+  function stopForLimit() {
+    if (typeof stopFn === 'function') { try { stopFn(); } catch (e) {} stopFn = null; }
+    events.length  = 0;
+    sessionReady   = false;
+    sessionStarted = false;
   }
 
   function scheduleFlush() {
@@ -373,7 +384,8 @@ try { (function () {
     startSession();
     stopFn = rrweb.record({
       emit: function (event) {
-        if (events.length >= MAX_EVENTS) return; // cap raggiunto, smetti di registrare
+        if (emittedCount >= MAX_EVENTS) return; // cap raggiunto, smetti di registrare
+        emittedCount++;
         events.push(event);
         if (events.length >= FLUSH_BATCH) flush(false);
         else scheduleFlush();

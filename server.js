@@ -146,6 +146,14 @@ const STALE_MS        = 30 * 60 * 1000;
 const MIN_DURATION_MS = 60 * 1000;
 const MAX_DURATION_MS = 90 * 60 * 1000;
 const REOPEN_MS       = 30 * 60 * 1000;
+// Tetto per sessione: oltre questi limiti il server non accetta più eventi e il tracker si ferma.
+// Evita sessioni da decine di MB (tab lasciati aperti, navigazioni lunghissime).
+const MAX_SESSION_EVENTS = parseInt(process.env.MAX_SESSION_EVENTS || '15000', 10);
+const MAX_SESSION_MS     = parseInt(process.env.MAX_SESSION_MINUTES || '30', 10) * 60 * 1000;
+
+function sessionOverLimit(s) {
+  return (s.eventsCount || 0) >= MAX_SESSION_EVENTS || Date.now() - s.startTime >= MAX_SESSION_MS;
+}
 
 function lastActivity(s) {
   return Math.max(s.lastEventAt || 0, s.endedAt || 0, s.startTime || 0);
@@ -211,6 +219,64 @@ function finalizeSessions() {
   if (!finalized && !discarded) return;
   writeSessions(keep);
   console.log(`[finalize] chiuse ${finalized} sessioni, scartate ${discarded} sotto 1 minuto`);
+}
+
+// ─── Manutenzione da riga di comando ─────────────────────────────────────────
+// Il server tiene le sessioni in memoria, quindi le cancellazioni massive vanno fatte
+// dal processo stesso: chi ha accesso al volume scrive DATA_DIR/maintenance.json e il
+// server lo esegue entro un minuto, scrivendo l'esito in maintenance-result.json.
+//   { "dryRun": true, "actions": [ { "type": "ttl" },
+//     { "type": "delete", "siteId": "www.okkia.it", "rule": "long" | "lowNoSignal" } ] }
+const MAINT_RULES = {
+  // Tab lasciati aperti: oltre 30 minuti
+  long: s => (effectiveDuration(s) || 0) > 30 * 60 * 1000,
+  // Rilevanza bassa senza eventi business, rage click o errori JS
+  lowNoSignal: s => (s.relevance || 'low') === 'low' && !s.rageClicks && !s.consoleErrors &&
+    !(s.markers || []).some(m => m && m.type && m.type.indexOf('custom_') === 0),
+};
+const KEEP = s => s.starred || s.note || s.status === 'recording' ||
+  (s.tags || []).some(t => !/Frustration|Bug|Confusion/.test(t));
+
+function eventFileSize(id) {
+  let b = 0;
+  for (const f of [id + '.json.gz', id + '.json']) { try { b += fs.statSync(path.join(EVENTS_DIR, f)).size; } catch {} }
+  return b;
+}
+
+function runMaintenance() {
+  const reqFile = path.join(DATA_DIR, 'maintenance.json');
+  if (!fs.existsSync(reqFile)) return;
+  let job;
+  try { job = JSON.parse(fs.readFileSync(reqFile, 'utf8')); }
+  catch (e) { job = null; }
+  fs.unlinkSync(reqFile);
+  const result = { at: new Date().toISOString(), dryRun: !(job && job.dryRun === false), actions: [] };
+  if (!job || !Array.isArray(job.actions)) {
+    result.error = 'maintenance.json non valido';
+  } else {
+    for (const a of job.actions) {
+      if (a.type === 'ttl') {
+        const before = readSessions().length;
+        if (!result.dryRun) cleanupExpiredSessions();
+        result.actions.push({ type: 'ttl', removed: result.dryRun ? 'non eseguito (dryRun)' : before - readSessions().length });
+        continue;
+      }
+      const rule = MAINT_RULES[a.rule];
+      if (a.type !== 'delete' || !rule || !a.siteId) { result.actions.push({ action: a, error: 'azione non valida' }); continue; }
+      const all = readSessions();
+      const del = all.filter(s => s.siteId === a.siteId && rule(s) && !KEEP(s));
+      const bytes = del.reduce((t, s) => t + eventFileSize(s.id), 0);
+      if (!result.dryRun) {
+        del.forEach(s => deleteEventFile(s.id));
+        const ids = new Set(del.map(s => s.id));
+        writeSessions(all.filter(s => !ids.has(s.id)));
+      }
+      result.actions.push({ type: 'delete', siteId: a.siteId, rule: a.rule, sessions: del.length, mb: Math.round(bytes / 1048576) });
+    }
+  }
+  if (!result.dryRun) flushSessions();
+  fs.writeFileSync(path.join(DATA_DIR, 'maintenance-result.json'), JSON.stringify(result, null, 2));
+  console.log('[maintenance]', JSON.stringify(result));
 }
 
 // ─── Storage sessioni: in memoria, salvato su disco con debounce e scrittura atomica ─
@@ -817,6 +883,10 @@ async function router(req, res) {
     // Stesso tab, nuova pagina: continua la sessione (anche se chiusa da poco).
     // url resta la landing: le pagine successive sono in pageList.
     const existing = sessions.find(s => s.id === id);
+    if (existing && sessionOverLimit(existing) && Date.now() - lastActivity(existing) < REOPEN_MS) {
+      json(res, 200, { ok: false, reason: 'session_limit' });
+      return;
+    }
     if (existing && (existing.status === 'recording' || Date.now() - lastActivity(existing) < REOPEN_MS)) {
       existing.status = 'recording';
       delete existing.endedAt;
@@ -912,10 +982,17 @@ async function router(req, res) {
     if (idx === -1) { json(res, 404, { error: 'session not found' }); return; }
 
     const s = sessions[idx];
-    const total = events.length ? appendEvents(id, events) : (s.eventsCount || 0);
+    applyMetrics(s, body.meta);
+    if (sessionOverLimit(s)) {
+      s.limitReached = true;
+      writeSessions(sessions);
+      json(res, 200, { ok: false, reason: 'session_limit', total: s.eventsCount || 0 });
+      return;
+    }
+    const room  = MAX_SESSION_EVENTS - (s.eventsCount || 0);
+    const total = events.length ? appendEvents(id, events.slice(0, room)) : (s.eventsCount || 0);
     s.eventsCount = total;
     s.lastEventAt = Date.now();
-    applyMetrics(s, body.meta);
     if (s.status === 'completed' && Date.now() - (s.endTime || 0) < REOPEN_MS) s.status = 'recording';
     writeSessions(sessions);
     json(res, 200, { ok: true, total });
@@ -1008,6 +1085,8 @@ async function router(req, res) {
     if (body.ttlDays     !== undefined) clients[idx].ttlDays     = Number(body.ttlDays)     || 0;
     if (body.sampleRate  !== undefined) clients[idx].sampleRate  = Math.min(100, Math.max(1, Number(body.sampleRate) || 100));
     writeClients(clients);
+    // Una conservazione più breve ha effetto subito, senza aspettare il giro giornaliero
+    if (body.ttlDays !== undefined) setImmediate(cleanupExpiredSessions);
     json(res, 200, clients[idx]);
     return;
   }
@@ -1195,6 +1274,7 @@ async function router(req, res) {
 initStorage();
 scheduleTTL();
 setInterval(finalizeSessions, 60 * 1000);
+setInterval(() => { try { runMaintenance(); } catch (e) { console.error('[maintenance]', e.message); } }, 30 * 1000);
 setTimeout(backfillDurations, 10 * 1000);
 setInterval(backfillDurations, 30 * 60 * 1000);
 
